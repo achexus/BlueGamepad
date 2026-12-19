@@ -1,0 +1,12 @@
+*.exe
+*.tmp.cs
+*.log
+*.tsv
+*.zip
+*.pad
+*.padmodel
+*.png
+!Controller.png
+!docs/*.png
+*.txt
+!*License.txt

@@ -1,0 +1,126 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Text;
+partial class Studio{
+ static List<string> cases=new List<string>();
+ static void Verify(string id,bool pass){cases.Add((pass?"PASS":"FAIL")+"\t"+id);}
+ void LibrarySuite(){
+ Home();Directory.CreateDirectory(folder);var path=Path.Combine(folder,"reference.pad");
+ var data=new[]{"Reference",new string('f',32)}.Concat(Blank().Select(b=>b.ToString())).ToArray();
+ File.WriteAllLines(path,data);Library();Verify("list reference",files.Count==1);
+ foreach(var invalid in new[]{"","  ","name\\nname".Replace("\\n","\n"),new string('a',39),"REFERENCE"," reference "}){bool bad=false;try{StoreAs(path,invalid,true);}catch(ArgumentException){bad=true;}Verify("invalid title "+invalid.Length+" code "+(invalid.Length>0?(int)invalid[0]:0),bad);}
+ var alt=StoreAs(path,"Mavi çubuk",true);Library();Verify("copy preserved source",File.ReadAllLines(path).SequenceEqual(data));Verify("copy preserved mappings",File.ReadAllLines(alt).Skip(1).SequenceEqual(data.Skip(1)));
+ StoreAs(alt,"İkinci kol",false);Library();Verify("renamed Unicode",File.ReadAllLines(alt)[0]=="İkinci kol");
+ var recycled=ArchiveFile(alt);Library();Verify("trash retains file",File.Exists(recycled)&&!File.Exists(alt)&&HasDeleted());
+ string other=StoreAs(path,"İkinci kol",true);Library();bool blocked=false;try{Restore(recycled);}catch(ArgumentException){blocked=true;}
+ Verify("restore never overwrites",blocked&&File.Exists(other)&&File.Exists(recycled));StoreAs(other,"spare",false);Library();var restored=Restore(recycled);Verify("restored content",File.ReadAllLines(restored).Skip(1).SequenceEqual(data.Skip(1)));Verify("trash empty",!HasDeleted());
+ Verify("no maximize",!MaximizeBox);Verify("small bytes",SizeOfFile(700)=="700 B");Verify("KB",SizeOfFile(1024)=="1 KB");Verify("MB",SizeOfFile(1048576)=="1 MB");
+ var tempCopy=StoreAs(restored,"Disposable",true);var item=new FileInfo(ArchiveFile(tempCopy));long len=item.Length;
+ Verify("reject active profile",!SafeTrash(restored));Deleted();Verify("trash size displayed",Controls.OfType<System.Windows.Forms.ListBox>().Single().Items[0].ToString().Contains(SizeOfFile(len)));
+ File.AppendAllText(item.FullName,"x");bool stale=false;try{Purge(item);}catch(IOException){stale=true;}Verify("changed file protected",stale&&File.Exists(item.FullName));
+ item.Refresh();Verify("purge bytes",Purge(item)==len+1);Verify("purge isolation",!HasDeleted()&&File.Exists(restored));Library();
+ Home();Verify("home actions",Controls.OfType<System.Windows.Forms.Button>().Count()==4);
+ }
+  void ProfileChecks(){
+ Home();folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");Directory.CreateDirectory(folder);
+ var valid=new[]{"Original",new string('a',32)}.Concat(Blank().Select(b=>b.ToString())).ToArray();
+ string good=Path.Combine(folder,"valid.pad"),bad=Path.Combine(folder,"bad.pad");
+ File.WriteAllLines(good,valid);File.WriteAllLines(bad,valid);
+ using(var held=File.Open(bad,FileMode.Open,FileAccess.Read,FileShare.None)){Library();Verify("locked sibling isolated",files.Contains(good));}
+ foreach(string row in new[]{"a0;0;1;trailing","x1;0;1","a2;32768;1","a3;0;0","aXYZ;0;1","h0.3;0;1","a1;0;2","a2;NaN;1","a2;-32769;1"}){
+ valid[18]=row;File.WriteAllLines(bad,valid);Library();Verify("skip "+row,files.Count==1&&files[0]==good);
+ Verify("preserve "+row,File.ReadAllLines(bad)[18]==row);}
+ File.WriteAllBytes(bad,new byte[65537]);Library();Verify("size notice",files.Count==1&&status.Text.Length>0);
+ File.WriteAllLines(bad,File.ReadAllLines(good).Take(22));Library();Verify("legacy readable",files.Count==2);
+ }  void StaleSuite(){
+ Home();folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");Directory.CreateDirectory(folder);
+ string path=Path.Combine(folder,"save.pad");guid=new string('a',32);
+ var data=new[]{"Original",guid}.Concat(Blank().Select(b=>b.ToString())).ToArray();
+ File.WriteAllLines(path,data);LoadFile(path);
+ var newer=data.ToArray();newer[2]="b8;0;1";File.WriteAllLines(path,newer);Save();
+ Verify("preserve newer binding",File.ReadAllLines(path).SequenceEqual(newer));Verify("stale warning",warning!="");
+ LoadFile(path);newer[0]="Other title";File.WriteAllLines(path,newer);Save();
+ Verify("preserve rename",File.ReadLines(path).First()=="Other title");
+ LoadFile(path);File.Move(path,path+".deleted");Save();Verify("never revive missing file",!File.Exists(path));
+ path=Path.Combine(folder,"second.pad");File.WriteAllLines(path,data);LoadFile(path);map[0]=new Binding{k="b6"};Save();map[1]=new Binding{k="b7"};Save();
+ Verify("own consecutive saves",warning==""&&File.ReadAllLines(path)[3]=="b7;0;1");
+ LoadFile(path);using(EditLock(path)){map[0]=new Binding{k="b3"};Save();Verify("lock blocks parallel save",warning!=""&&File.ReadAllLines(path)[2]=="b6;0;1");}Save();Verify("lock released",warning==""&&!File.Exists(path+".editing")&&File.ReadAllLines(path)[2]=="b3;0;1");LoadFile(path);File.WriteAllText(path,"truncated");Save();Verify("preserve unreadable content",File.ReadAllText(path)=="truncated");
+ Verify("no staging files",Directory.GetFiles(folder,"*.tmp").Length==0);
+ }
+ void Suite(){
+ testing=true;tick.Stop();en=false;folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");
+ try{
+ foreach(int axis in Enumerable.Range(0,6))foreach(int sign in new[]{-1,1})foreach(int amplitude in new[]{4500,11499,11500,18000,32767}){
+ var f=new Frame();string k="a"+axis;f[k]=sign*amplitude;
+ var r=Detect(new Frame(),f,16+axis%4);
+ Verify("axis "+axis+" value "+f[k],amplitude<11500?r==null:r!=null&&r.k==k&&r.dir==sign);}
+ for(int i=0;i<32;i++){var f=new Frame();string k="b"+i;f[k]=32767;
+ var b=Detect(new Frame(),f,i%4);Verify("button "+i,b!=null&&b.k==k&&Detect(new Frame(),f,18)==null);}
+ for(int i=0;i<4;i++){string k="h0."+(1<<i);var f=new Frame();f[k]=32767;f["a0"]=32767;Verify("prefer hat "+i,Detect(new Frame(),f,i+4).k==k);}
+ for(int i=0;i<4;i++){map=Blank();var b=new Binding{k="a"+i};map[4]=b;Verify("shared dpad "+i,Shares(b,16+i)&&!Conflict(b,16+i));map[16+i]=b;Verify("duplicate stick "+i,Conflict(b,16+(i+1)%4));}
+ for(int i=0;i<4;i++){var f=new Frame();f["a0"]=26000;f["a1"]=26000-i*1000;var r=Detect(new Frame(),f,16);Verify("diagonal margin "+i,i<3?r==null:r!=null&&r.k=="a0");}
+ for(int t=0;t<2;t++)foreach(int sign in new[]{-1,1}){var b=new Binding{k="a"+t,zero=sign*32000,dir=-sign};var f=new Frame();f[b.k]=b.zero;bool ok=b.Value(f,10+t)==0;f[b.k]=-sign*32767;Verify("trigger "+t+" sign "+sign,ok&&b.Value(f,10+t)>.99);}
+ var entry=new Model{title="Test 101",device=new string('a',32),shape="12/4/1",binds=Blank()};entry.binds[0]=new Binding{k="b0"};string txt=entry.Pack();
+ Verify("roundtrip",Model.Parse(txt).Pack()==txt);
+ foreach(string k in new[]{"b12","a4","h1.1","h0.3","b-1","A0","a1234","x123","not-an-input"}){bool safe=false;try{Model.Parse(txt.Replace("b0;",k+";"));}catch{safe=true;}Verify("reject "+k,safe);}
+ foreach(int length in new[]{4096,4097}){bool read=true;try{ReadModel(new MemoryStream(new byte[length]));}catch{read=false;}Verify("input size "+length,read==(length==4096));}
+ map=Blank();na=4;map[16]=new Binding{k="a2"};map[17]=new Binding{k="a3"};StartDrift();
+ Verify("no duplicated raw axis pairs",driftAxis.Distinct().Count()==4);
+ map=Blank();na=4;map[18]=new Binding{k="a0"};map[19]=new Binding{k="a1"};StartDrift();Verify("right reserved first",driftAxis.Distinct().Count()==4);
+ map=Blank();na=2;map[10]=new Binding{k="a0"};StartDrift();Verify("exclude trigger axis",!usable.Any(x=>x));
+ foreach(bool english in new[]{false,true}){en=english;Verify("label count "+english,labels.Length==targets.Length&&labels.Distinct().Count()==labels.Length);}
+ #if DRIFT
+ DriftSuite();LibrarySuite();
+ using(var sample=new MemoryStream(new byte[]{1,2,3}))Verify("block unknown installer",!TrustedInstaller(sample));
+ Verify("XInput layout",System.Runtime.InteropServices.Marshal.SizeOf(typeof(XState))==16);
+ var receiver=new Echo();var neutralX=new XState{packet=7};var pressedX=new XState{packet=8,bits=4096};var upX=new XState{packet=9};
+ receiver.Feed(0,true,pressedX,pressedX);Verify("no mid press",receiver.phase==0);
+ receiver.Feed(0,true,neutralX,neutralX);receiver.Feed(0,true,neutralX,neutralX);Verify("idle not proof",receiver.phase==1);
+ receiver.Feed(0,true,pressedX,pressedX);Verify("wait release",receiver.phase==2);
+ receiver.Feed(0,true,upX,upX);Verify("full loop",receiver.phase==3);
+ receiver.Feed(1,true,upX,upX);Verify("slot changed",receiver.phase==1);
+ receiver.Feed(1,true,neutralX,pressedX);Verify("mismatch clears",receiver.phase==-2);
+ receiver.Feed(1,false,neutralX,neutralX);Verify("read failure",receiver.phase==-1);
+ foreach(int bad in new[]{-1,4,99}){receiver.Feed(bad,true,neutralX,neutralX);Verify("bad slot "+bad,receiver.phase==-1);}
+ foreach(ushort mask in masks.Where(x=>x!=0)){var v=new XState{bits=mask};Verify("button mask "+mask,v.Active()&&!v.Near(neutralX));}
+ foreach(var state in new[]{new XState{lt=255},new XState{rt=255},new XState{lx=-32768},new XState{rx=31000},new XState{ry=-32000},new XState{ly=20000}})Verify("analog difference",state.Active()&&!state.Near(neutralX));
+ var outMap=Blank();Verify("no blank output",!Supported(outMap));outMap[24]=new Binding{k="b1"};Verify("paddle alone unsupported",!Supported(outMap));
+ for(int n=0;n<=20;n++){outMap=Blank();outMap[n]=new Binding{k="b1"};Verify("output target "+n,Supported(outMap));}
+ Verify("missing driver blocked",!CanStart(0));Verify("unknown driver blocked",!CanStart(-1));Verify("test output blocked",!CanStart(1));
+ Verify("draft missing",!HasInstance(15,new uint[]{14,16}));
+ Verify("draft invalid id",!HasInstance(0,new uint[]{0}));
+ Verify("draft no scan",!HasInstance(15,null));
+ Verify("draft empty",!HasInstance(15,new uint[0]));
+ Verify("draft order",HasInstance(15,new uint[]{12,15}));
+ Verify("empty devices",KeepSelected(new uint[0],0)==-1);
+ Verify("one automatic",KeepSelected(new uint[]{15},0)==0);
+ Verify("two explicit",KeepSelected(new uint[]{12,15},0)==-1);
+ Verify("preserve reordered",KeepSelected(new uint[]{15,12},12)==1);
+ Verify("removed controller",KeepSelected(new uint[]{12},15)==-1);
+Verify("empty missing",NextMissing(new int[0],0)==-1);
+Verify("single missing",NextMissing(new[]{5},5)==5);
+for(int row=-1;row<27;row++)Verify("missing cycle "+row,NextMissing(new[]{3,8,26},row)==(row<3?3:row<8?8:row<26?26:3));
+for(int i=16;i<20;i++){map[i]=new Binding{k="a"+i};frame["a"+i]=0;}
+foreach(int dx in new[]{-32768,-16384,0,16384,32767})foreach(int dy in new[]{-32768,-16384,0,16384,32767}){frame["a16"]=dx;frame["a17"]=dy;int x=Dot(16),y=Dot(17);
+ Verify("dot bounds "+dx+"/"+dy,x*x+y*y<=23*23);}
+map=Blank();frame=new Frame();var visuals=new System.Collections.Generic.HashSet<long>();visuals.Add(Visual());
+for(int q=0;q<20;q++){map[q]=new Binding{k="a"+q};frame["a"+q]=32767;Verify("visual distinct "+q,visuals.Add(Visual()));frame["a"+q]=0;}
+for(int q=16;q<20;q++){frame["a"+q]=-32768;Verify("negative visual "+q,visuals.Add(Visual()));frame["a"+q]=0;}ProfileChecks();StaleSuite();foreach(string signal in new[]{"b0","b12","a2","h0.1"}){var f=new Frame();f[signal]=32767;Verify("analog button "+signal,(Detect(new Frame(),f,27)!=null)==signal.StartsWith("b"));}mode=2;step=-1;bool staleCaught=false;try{Next(new Binding{k="b0"});}catch(IndexOutOfRangeException){staleCaught=true;}Verify("ignore stale callbacks after review",!staleCaught);Verify("no instance",Match(new uint[0])==0);Verify("unique instance",Match(new uint[]{19})==19);Verify("two instances",Match(new uint[]{3,4})==0);
+ #endif
+ }catch(Exception e){Verify("unexpected "+e.ToString(),false);}
+ File.WriteAllLines("cases.tsv",cases);
+ }
+}
+
+
+
+
+
+
+
+
+
+
+

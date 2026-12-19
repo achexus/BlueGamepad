@@ -1,0 +1,4 @@
+﻿# Blue Gamepad Windows x64
+Bu uygulama hazır, imzalı ViGEmBus 1.22.0 sürücüsüyle çalışır. Kendi kernel sürücüsünü derlemez. SDL3 fiziksel kaynak, Nefarius istemcisi sanal Xbox 360 bağlantısı, XInput ise bağımsız Windows geri okumasıdır. ViGEmBus bakımı sona ermiştir. https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0
+Kaynak klasöründe Windows PowerShell ile build.ps1 ve test.ps1 çalıştırın. .NET Framework x64 C# derleyicisi ve netstandard.dll gereklidir. BlueGamepad.exe --test sanal SDL testidir. --test --verify-bus ayrıca geçici Xbox kolu oluşturur ve gerçek düğme sinyali gönderir. Yalnız oyunlar kapalıyken kullanın. GamepadTester.exe ayrı süreçte XInput verisini kontrol eder. XInput.txt başarılı döngünün sonuçlarını içerir. Başlangıçta tek birimlik eksen raporu ardından gerçek giriş gönderilerek nötr raporun kaybolması önlenir.
+
