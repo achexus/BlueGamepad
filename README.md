@@ -1,4 +1,10 @@
-﻿# Blue Gamepad 0.5.0 · Windows x64
+﻿# Blue Gamepad 0.6.0 · Windows x64
+Yerel C++ çekirdek sürümü. BlueGamepad.exe, GamepadTester.exe, BlueGamepadCore.dll, SDL3.dll ve Nefarius.ViGEm.Client.dll aynı klasörde kalmalıdır. Çalışan önceki sürüm [v0.5.0](https://github.com/achexus/BlueGamepad/tree/v0.5.0) etiketinde.
+## Arka plan
+Kol testi → Diğer işlemler → Arka planda çalıştır. Önce açık Xbox çıkışını durdur. Bildirim alanındaki Blue Gamepad simgesinden çıkışı durdurabilirsin. Başarı mesajından sonra ana pencere kapanabilir. Profilin ve kalibrasyonun başlangıçtaki kopyası kullanılır. Düzenledikten sonra arka planı durdurup yeniden başlat.
+## Derleme ve test
+CMake 3.20+, Ninja, MinGW-w64 g++, .NET Framework x64 gerekir. PowerShell ile depo kökünde build.ps1 ve test.ps1 çalıştır. CLion araçları PATH üzerinde yoksa betik standart kurulum klasörüne bakar. Oyunlar kapalıyken isteğe bağlı gerçek sürücü testleri: BlueGamepad.exe --test --verify-bus ve python tests/background.py. Testler geçici sanal Xbox düğme komutları gönderir.
+
 1. Paketi bir klasöre çıkar. BlueGamepad.exe, GamepadTester.exe ve iki DLL aynı klasörde kalmalı.
 2. BlueGamepad.exe aç. Yeni proje ile kolunu tanıt ya da Proje aç ile kayıtlı profili seç. İncele çevrimdışıdır.
 3. Kol testi ekranında Sanal Xbox kolu → Başlat. Windows'a ek bir Xbox 360 kolu sunulur. Başlatmadan önce oyunu kapat. XInput destekli oyunu daha sonra aç ve gerekiyorsa sanal kolu seç. Uygulama açık kalmalı, simge durumuna küçültülebilir.
@@ -10,9 +16,4 @@
 Sürüm 0.5.0 — DRIVER.md dosyalarına bakın.
 
 
-[Windows x64 indir](https://github.com/achexus/BlueGamepad/releases/tag/v0.5.0)
 
-![Kol testi](docs/controller-test.png)
-
-## Geliştirme
-Windows PowerShell ile depo kökünde önce `.\build.ps1`, sonra `.\test.ps1` çalıştırın. [Sürücü bilgileri](DRIVER.md). Eski profillerle uyumluluk için PadLab veri klasörü korunur.

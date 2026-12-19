@@ -52,6 +52,16 @@ partial class Studio{
  void Suite(){
  testing=true;tick.Stop();en=false;folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");
  try{
+ foreach(int center in new[]{-32768,-3400,0,360,32767})
+ foreach(int sign0 in new[]{-1,1})foreach(int stick in new[]{0,1}){
+ bool identical=true;
+ for(int raw=-32768;raw<=32767;raw++){
+ float delta=(raw-center)*sign0;
+ float span=sign0*(delta<0?-1:1)>0?32767-center:32768+center;
+ float reference=Math.Min(1,Math.Max(stick==1?-1:0,delta/Math.Max(1,span)));
+ if(reference!=Core.bg_value(raw,center,sign0,stick)){identical=false;break;}
+ }
+ Verify("0.5.0 exact normalization "+center+"/"+sign0+"/"+stick,identical);}
  foreach(int axis in Enumerable.Range(0,6))foreach(int sign in new[]{-1,1})foreach(int amplitude in new[]{4500,11499,11500,18000,32767}){
  var f=new Frame();string k="a"+axis;f[k]=sign*amplitude;
  var r=Detect(new Frame(),f,16+axis%4);

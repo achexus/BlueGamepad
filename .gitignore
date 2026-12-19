@@ -10,3 +10,7 @@
 !docs/*.png
 *.txt
 !*License.txt
+
+!native/CMakeLists.txt
+out/
+BlueGamepadCore.dll
