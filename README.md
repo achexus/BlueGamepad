@@ -1,4 +1,5 @@
-# Blue Gamepad 0.7.0 · Windows x64
+# Blue Gamepad 0.8.0 · Windows x64
+İki oyuncu için Sonuç → Diğer işlemler → İki oyuncu. Ayrıntılar [LATENCY.md](LATENCY.md) içinde.
 Yerel C++ çekirdek sürümü. BlueGamepad.exe, GamepadTester.exe, BlueGamepadCore.dll, SDL3.dll ve Nefarius.ViGEm.Client.dll aynı klasörde kalmalıdır. Çalışan önceki sürüm [v0.5.0](https://github.com/achexus/BlueGamepad/tree/v0.5.0) etiketinde.
 ## Arka plan
 Sonuç → Diğer işlemler → Arka planda çalıştır. Önce açık Xbox çıkışını durdur. Bildirim alanındaki Blue Gamepad simgesinden çıkışı durdurabilirsin. Başarı mesajından sonra ana pencere kapanabilir. Profilin ve kalibrasyonun başlangıçtaki kopyası kullanılır. Düzenledikten sonra arka planı durdurup yeniden başlat.
