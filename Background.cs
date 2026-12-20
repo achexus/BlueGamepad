@@ -77,6 +77,7 @@ partial class Studio {
             map=model.binds;frame=Read();live=true;
             try{OpenBus();}catch(InvalidOperationException){Console.WriteLine("BUSY");return 16;}
             if(xbox==null)return 17;
+            using(var clock=new Pulse.Clock())
             using(var menu=new ContextMenuStrip())
             using(var icon=new NotifyIcon{Text="Blue Gamepad · Xbox",Icon=SystemIcons.Application,ContextMenuStrip=menu}){
                 menu.Items.Add(T("Çıkışı durdur","Stop output"),null,(s,e)=>quit=true);
@@ -86,11 +87,11 @@ partial class Studio {
                     Application.DoEvents();SDL_UpdateJoysticks();
                     if(quit||SDL_JoystickConnected(pad)==0)break;
                     if(simulate)SDL_SetJoystickVirtualButton(pad,0,(byte)(time.ElapsedMilliseconds>=1500&&time.ElapsedMilliseconds<2300?1:0));
-                    frame=Read();Push();
+                    ReadInto(frame);Push();
                     if(!ready&&echo.slot>=0&&echo.phase>=0){Console.WriteLine("READY");Console.Out.Flush();ready=true;}
                     if(!ready&&time.ElapsedMilliseconds>4500)return 18;
                     if(simulate&&time.ElapsedMilliseconds>3000)return echo.phase==3?0:19;
-                    System.Threading.Thread.Sleep(4);
+                    clock.Wait();
                 }
                 return quit?0:20;
             }

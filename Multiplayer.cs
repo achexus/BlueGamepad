@@ -28,17 +28,18 @@ partial class Studio {
         static extern uint WaitForSingleObject(IntPtr handle,uint timeout);
         [DllImport("kernel32.dll")]
         static extern bool CloseHandle(IntPtr handle);
+        public sealed class Clock : IDisposable {
+            IntPtr handle=CreateTimer(IntPtr.Zero,IntPtr.Zero,2,0x100002);
+            public void Wait(){
+                long due=-10000;
+                if(handle==IntPtr.Zero||!SetWaitableTimer(handle,ref due,0,IntPtr.Zero,IntPtr.Zero,false)||WaitForSingleObject(handle,20)!=0)
+                    System.Threading.Thread.Sleep(1);
+            }
+            public void Dispose(){if(handle!=IntPtr.Zero)CloseHandle(handle);handle=IntPtr.Zero;}
+        }
         System.Threading.Thread worker;
         void Loop(){
-            var handle=CreateTimer(IntPtr.Zero,IntPtr.Zero,2,0x100002);
-            try{
-                while(!closed){
-                    long due=-10000;
-                    if(handle==IntPtr.Zero||!SetWaitableTimer(handle,ref due,0,IntPtr.Zero,IntPtr.Zero,false)||WaitForSingleObject(handle,20)!=0)
-                        System.Threading.Thread.Sleep(1);
-                    Post(null);
-                }
-            }finally{if(handle!=IntPtr.Zero)CloseHandle(handle);}
+            using(var clock=new Clock())while(!closed){clock.Wait();Post(null);}
         }
         volatile bool closed;
         int queued;
@@ -77,7 +78,7 @@ partial class Studio {
         other.pad=IntPtr.Zero;other.tick.Dispose();other.Dispose();
     }
     void AddPeer(uint id,string path){
-        if(peer!=null||id==0||id==SDL_GetJoystickID(pad)||!live||SDL_JoystickConnected(pad)==0)throw new InvalidOperationException();
+        if(NativeSlot(id)>=0||peer!=null||id==0||id==SDL_GetJoystickID(pad)||!live||SDL_JoystickConnected(pad)==0)throw new InvalidOperationException();
         peer=new Studio(true);
         try{
             peer.guid=GuidOf(id);peer.pad=SDL_OpenJoystick(id);
@@ -101,6 +102,7 @@ partial class Studio {
     }
     void PairDialog(){
         if(!live||xbox!=null||!Supported(map))return;
+        if(NativePad()){hint=T("Önce USB Gamepad projesini aç. Xbox doğrudan çalışır.","Open the USB pad project first. Xbox works directly.");UpdateText();return;}
         int token=generation;
         using(var dialog=new Form{Text=T("İki oyuncu","Two players"),BackColor=paper,Font=new Font("Segoe UI",11),ClientSize=new Size(520,330),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false}){
             var devices=new ComboBox{Bounds=new Rectangle(28,105,464,34),DropDownStyle=ComboBoxStyle.DropDownList};
@@ -117,6 +119,13 @@ partial class Studio {
             devices.SelectedIndexChanged+=(o,e)=>{
                 profiles.Items.Clear();paths.Clear();go.Enabled=false;
                 var d=devices.SelectedItem as Device;if(d==null)return;
+                bool native=NativeSlot(d.id)>=0;
+                profiles.Enabled=!native;
+                go.Text=native?"USB + Xbox":T("İkisini başlat","Start both");
+                if(native){
+                    profiles.Items.Add(T("Doğrudan · Yeni çıkış oluşturulmaz","Direct · No extra output"));profiles.SelectedIndex=0;
+                    note.Text=T("Yalnız USB Gamepad sanal Xbox olur.","Only the USB pad gets a virtual Xbox.");return;
+                }
                 string[] available;
                 try{available=Directory.GetFiles(folder,"*.pad");}
                 catch(Exception){note.Text=T("Proje klasörü okunamadı.","Cannot read projects.");return;}
@@ -131,7 +140,7 @@ partial class Studio {
                 SDL_UpdateJoysticks();int count;var ptr=SDL_GetJoysticks(out count);
                 try{for(int j=0;ptr!=IntPtr.Zero&&j<count;j++){
                     uint id=(uint)Marshal.ReadInt32(ptr,j*4);if(id==SDL_GetJoystickID(pad))continue;
-                    devices.Items.Add(new Device{id=id,guid=GuidOf(id),name=Utf(SDL_GetJoystickNameForID(id))+"  ·  "+(j+1)});
+                    devices.Items.Add(new Device{id=id,guid=GuidOf(id),name=DeviceCaption(id,j+1)});
                 }}finally{if(ptr!=IntPtr.Zero)SDL_free(ptr);}
                 note.Text=devices.Items.Count==0?T("İkinci kolu bağla ve yenile.","Connect a second pad and refresh."):"";
                 if(devices.Items.Count==1)devices.SelectedIndex=0;
@@ -139,7 +148,9 @@ partial class Studio {
             go.Click+=(o,e)=>{
                 if(!live||generation!=token){dialog.Close();return;}
                 try{
-                    AddPeer(((Device)devices.SelectedItem).id,paths[profiles.SelectedIndex]);
+                    uint selected=((Device)devices.SelectedItem).id;
+                    if(NativeSlot(selected)>=0){StartMixed(selected);dialog.Close();SessionScreen();return;}
+                    AddPeer(selected,paths[profiles.SelectedIndex]);
                     OpenBus();
                     hint=T("İki oyuncu etkin   ·   ","Two players active   ·   ")+project+"  +  "+peer.project;
                     dialog.Close();SessionScreen();

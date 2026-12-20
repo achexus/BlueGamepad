@@ -1,3 +1,11 @@
+# Blue Gamepad 0.9.1 · USB + Xbox
+Ana menü → İki oyuncu → USB Gamepad projesi → XInput (doğrudan) → USB + Xbox. Mevcut Xbox koluna ikinci bir profil gerekmez. CLI ile hızlı başlatma örneği: BlueGamepad.exe --mixed "Rampage". Yalnız tek eşleşen USB cihazı ve tek mevcut XInput yuvası varsa başlatılır. SDL XInput# yolları yeniden sanallaştırılmaz. Başka bir yazılımdan gelen XInput yuvası da doğrudan kabul edilir. Kullanılmayan sanal çıkışları önce kapat.
+
+USB + Xbox ekranında iki yuva Windows XInput üzerinden okunur. Raporu kaydet o anki değerleri içerir. Ayrı ayrı tek tuşa basarak sütunları kontrol et. Sürücü yüklenmez, USB cihazı gizlenmez. Oyunda sadece iki Xbox yuvasını kullan. Steam Girdisi için oyun bazında kapalı ve varsayılanı karşılaştır. Aynı anda iki oyun kolunu dönüştüren eski yol, iki XInput dışı kaynak için sürer.
+
+Tekli arka plan modunda sabit 4 ms uyku yerine yüksek çözünürlüklü bekleme ve yeniden kullanılan giriş tamponu var. Çiftli ekranda çizim sıklığı ile örnekleme ayrıdır. 545 kontrol, CoreParity ve XInput doğrulaması geçti. XInput.txt içinde koşu sonuçları bulunur. USB simülasyonu A, sağ yön, LX komutlarını sanal yuvaya gönderirken mevcut fiziksel XInput yuvasında belirgin değişim görülmedi. Oyun ve fiziksel düğmeden görüntüye gecikme test edilmedi.
+
+
 # Blue Gamepad 0.9.0 · Windows x64
 
 İki oyuncu için önce her modelin eşlemesini kaydet. Aynı modelde iki kol aynı profili kullanabilir. Ana menü → İki oyuncu → ilk proje ve fiziksel kol → ikinci kol ve profil → İkisini başlat. Her sütunda proje, Xbox yuvası, canlı düğme ve çubuk hareketi görünür. Arka plana al ile pencere gizlenir, çıkışlar aynı süreçte sürer. Bildirim simgesine çift tıklayarak geri dön. Pencereyi kapatmak iki çıkışı durdurur. Bir kol ayrılırsa diğer oyuncu devam eder. Yeniden eklemek için oturumu bitirip aç. İkinci oyuncu kendi kayıtlı eşlemesini kullanır, oturumluk kalibrasyon paylaşılmaz.
