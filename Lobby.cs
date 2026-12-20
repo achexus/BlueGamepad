@@ -1,0 +1,200 @@
+﻿using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+using System.Linq;
+using System.Collections.Generic;
+
+partial class Studio {
+    // Only allow IDs already present before the two virtual outputs existed.
+    uint[] outsiders=new uint[0];
+    readonly List<IntPtr> watching=new List<IntPtr>();
+    readonly List<Frame> roots=new List<Frame>();
+    readonly System.Diagnostics.Stopwatch isolation=new System.Diagnostics.Stopwatch();
+    Button testButton;
+    bool detected,changed,invalid;
+    string finding="";
+    XState initialOne,initialTwo;
+    void RememberOthers(){
+        SDL_UpdateJoysticks();int count;var ptr=SDL_GetJoysticks(out count);
+        var ids=new List<uint>();
+        try{for(int j=0;ptr!=IntPtr.Zero&&j<count;j++){
+            uint id=(uint)System.Runtime.InteropServices.Marshal.ReadInt32(ptr,j*4);
+            if(id!=SDL_GetJoystickID(pad)&&id!=SDL_GetJoystickID(peer.pad))ids.Add(id);
+        }}finally{if(ptr!=IntPtr.Zero)SDL_free(ptr);}
+        outsiders=ids.ToArray();
+    }
+    void CloseWatch(){
+        isolation.Reset();
+        foreach(var handle in watching)SDL_CloseJoystick(handle);
+        watching.Clear();roots.Clear();
+    }
+    Frame OutsideState(IntPtr h){
+        var f=new Frame();
+        for(int j=0;j<SDL_GetNumJoystickAxes(h);j++)f["a"+j]=SDL_GetJoystickAxis(h,j);
+        for(int j=0;j<SDL_GetNumJoystickButtons(h);j++)f["b"+j]=SDL_GetJoystickButton(h,j)*32767;
+        for(int j=0;j<SDL_GetNumJoystickHats(h);j++)f["h"+j]=SDL_GetJoystickHat(h,j)*32767;
+        return f;
+    }
+    void BeginCheck(){
+        if(firstGone||peer==null||isolation.IsRunning)return;
+        CloseWatch();detected=changed=invalid=false;
+        if(echo.slot<0||peer.echo.slot<0||ReadXbox((uint)echo.slot,out initialOne)!=0||ReadXbox((uint)peer.echo.slot,out initialTwo)!=0||initialOne.Active()||initialTwo.Active()){
+            finding=T("İki kolu bırakıp Xbox bağlantısını bekle.","Release both pads and wait for Xbox.");return;}
+        foreach(var id in outsiders){
+            var h=SDL_OpenJoystick(id);if(h==IntPtr.Zero)continue;
+            watching.Add(h);roots.Add(OutsideState(h));
+        }
+        if(watching.Count==0){finding=T("Üçüncü kolu oturumdan önce bağla ve yeniden başlat.","Connect the third pad before starting the session.");return;}
+        finding="";isolation.Restart();
+    }
+    static bool Different(XState a,XState b){
+        return a.bits!=b.bits||Math.Abs(a.lt-b.lt)>12||Math.Abs(a.rt-b.rt)>12||
+            Math.Abs(a.lx-b.lx)>3000||Math.Abs(a.ly-b.ly)>3000||Math.Abs(a.rx-b.rx)>3000||Math.Abs(a.ry-b.ry)>3000;
+    }
+    void Watch(bool finish){
+        if(!isolation.IsRunning)return;
+        XState a,b;
+        if(firstGone||peer==null||echo.slot<0||peer.echo.slot<0||ReadXbox((uint)echo.slot,out a)!=0||ReadXbox((uint)peer.echo.slot,out b)!=0)invalid=true;
+        else if(Different(a,initialOne)||Different(b,initialTwo))changed=true;
+        for(int j=0;j<watching.Count;j++){
+            if(SDL_JoystickConnected(watching[j])==0){invalid=true;break;}
+            if(!detected&&OutsideState(watching[j]).Any(k=>Math.Abs(k.Value-roots[j].Get(k.Key))>9000))detected=true;
+        }
+        if(finish||invalid||isolation.ElapsedMilliseconds>=6000){
+            finding=invalid?T("Bağlantı kesildi. Test geçersiz.","Disconnected. Test inconclusive."):
+            !detected?T("Harici giriş görülmedi. Testi tekrarla.","No external input detected. Repeat the test."):
+            changed?T("Xbox girişi değişti. İki oyuncu kolunu bırakıp tekrar dene.","Xbox input changed. Release both player pads and retry."):
+            T("Harici giriş algılandı. Xbox çıkışlarında değişim görülmedi.","External input detected. Xbox outputs stayed stable.");
+            CloseWatch();
+        }
+    }
+    void MiniPad(Graphics g,int x,Studio player){
+        if(player==null||player.xbox==null)return;
+        for(int k=0;k<16;k++){
+            float px=x+95+(xs[k]-60)*.4875f,py=199+(ys[k]-154)*.4875f;
+            if(k==10||k==11)py=197;
+            if(player.Output(k)>.5f)g.FillEllipse(Brushes.Gold,px-7,py-7,14,14);
+            if(k>=14){
+                int axis=16+(k-14)*2;
+                g.FillEllipse(Brushes.Cyan,px-4+12*player.Output(axis),py-4+12*player.Output(axis+1),8,8);
+            }
+        }
+    }
+
+    bool session,firstGone,pairRequested;
+    NotifyIcon tray;
+    ContextMenuStrip trayMenu;
+    Label[] stateLabels=new Label[2],activityLabels=new Label[2];
+    Label sessionNote;
+    void Welcome(Graphics g){
+        Round(g,Color.FromArgb(17,39,86),32,32,448,544,26);
+        var save=g.Save();
+        using(var clip=new GraphicsPath()){
+            clip.AddRectangle(new Rectangle(32,70,448,460));g.SetClip(clip);
+            using(var light=new LinearGradientBrush(new Rectangle(32,70,448,460),Color.FromArgb(17,39,86),Color.FromArgb(17,39,86),90f)){
+                light.InterpolationColors=new ColorBlend{Positions=new float[]{0,.52f,1},Colors=new[]{Color.FromArgb(17,39,86),Color.FromArgb(36,92,182),Color.FromArgb(17,39,86)}};
+                g.FillRectangle(light,32,70,448,460);
+            }
+            using(var line=new Pen(Color.FromArgb(30,Color.White),1))
+                for(int r=132;r<=280;r+=36)g.DrawEllipse(line,256-r,308-r,2*r,2*r);
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.DrawImage(controllerArt,60,178,392,261);
+        }
+        g.Restore(save);
+        using(var f=new Font("Segoe UI",29,FontStyle.Bold,GraphicsUnit.Pixel))
+        using(var small=new Font("Segoe UI",14,FontStyle.Regular,GraphicsUnit.Pixel)){
+            g.DrawString("Blue Gamepad",f,Brushes.White,64,69);
+            g.DrawString("WINDOWS    /    0.9.0",small,Brushes.LightBlue,67,503);
+        }
+    }
+    void MainMenu(){
+        pairRequested=false;
+        Btn(en?"TR   Türkçe":"EN   English",770,42,158,Language);
+        L(T("Oyun kolları","Controllers"),538,123,385,56,32,ink,true);
+        var add=Btn(T("Yeni proje","New project"),537,202,384,()=>Devices(null),true);add.Height=58;
+        var open=Btn(T("Proje aç","Open project"),537,271,384,Library);open.Height=58;
+        var pair=Btn(T("İki oyuncu","Two players"),537,340,384,()=>{pairRequested=true;Library();});pair.Height=58;
+        Btn(T("Hazır modeller","Saved models"),537,409,384,Catalog).Height=58;
+        AcceptButton=add;ActiveControl=add;Invalidate();
+    }
+    void SessionScreen(){
+        session=true;firstGone=false;finding="";Clear();generation++;
+        L(T("İki oyuncu","Two players"),44,31,450,55,28,ink,true);
+        testButton=Btn(T("Çakışma testi","Isolation test"),528,39,176,BeginCheck);
+        Btn(T("Arka plana al","Minimize to tray"),711,39,220,MinimizePair);
+        for(int i=0;i<2;i++){
+            int x=48+i*454;
+            L(T("OYUNCU  ","PLAYER  ")+(i+1),x,108,410,25,14,blue,true);
+            L(i==0?project:peer.project,x,138,410,42,21,ink,true);
+            stateLabels[i]=L("",x,374,410,32,15,muted);
+            activityLabels[i]=L("",x,410,410,52,16,ink,true);
+        }
+        sessionNote=L("",46,498,605,76,15,muted);
+        Btn(T("Oturumu bitir","End session"),693,516,238,EndSession,true);
+        SessionText();Invalidate();
+    }
+    void SessionText(){
+        Watch(false);
+        testButton.Enabled=!firstGone&&peer!=null&&!isolation.IsRunning;
+        Invalidate(new Rectangle(ox+44,oy+186,886,181));
+        var names=labels;
+        for(int p=0;p<2;p++){
+            var player=p==0?this:peer;
+            bool on=player!=null&&player.xbox!=null;
+            stateLabels[p].Text=!on?T("Bağlantı kesildi","Disconnected"):player.echo.slot<0?T("Xbox bağlanıyor…","Connecting Xbox…"):"Xbox  "+(player.echo.slot+1)+T("    ·    Bağlı","    ·    Connected");
+            if(!on){activityLabels[p].Text="—";continue;}
+            var active=new List<string>();
+            for(int k=0;k<=20;k++)if(Math.Abs(player.Output(k))>.35f)active.Add(k>=16&&k<=19?new[]{"LX","LY","RX","RY"}[k-16]+(player.Output(k)>0?"+":"−"):names[k]);
+            activityLabels[p].Text=active.Count==0?T("Giriş bekleniyor","Waiting for input"):string.Join("   ",active.Take(4));
+        }
+        sessionNote.Text=isolation.IsRunning?T("Yalnız üçüncü kolu oynat   ·   ","Move only the third pad   ·   ")+(6-isolation.ElapsedMilliseconds/1000)+" s":firstGone||peer==null?T("Diğer oyuncu devam ediyor. Yeniden bağlamak için oturumu bitir.","The other player can continue. End this session to reconnect."):finding!=""?finding:T("Her kol kendi Xbox yuvasına bağlı.","Each controller has its own Xbox slot.");
+    }
+    void DrawSession(Graphics g){
+        g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+        for(int i=0;i<2;i++){
+            int x=47+i*454;
+            Round(g,Color.White,x,189,424,176,16);
+            g.DrawImage(controllerArt,x+95,199,234,156);MiniPad(g,x,i==0?this:peer);
+        }
+        using(var pen=new Pen(Color.FromArgb(211,222,239)))g.DrawLine(pen,45,480,930,480);
+    }
+    void MinimizePair(){
+        if(isolation.IsRunning){CloseWatch();finding=T("Test durduruldu.","Test stopped.");}if(tray==null){
+            trayMenu=new ContextMenuStrip();
+            trayMenu.Items.Add(T("Pencereyi aç","Show window"),null,(s,e)=>RestorePair());
+            trayMenu.Items.Add(T("Oturumu bitir","End session"),null,(s,e)=>EndSession());
+            tray=new NotifyIcon{Icon=SystemIcons.Application,Text="Blue Gamepad · 2P",ContextMenuStrip=trayMenu};
+            tray.DoubleClick+=(s,e)=>RestorePair();
+        }
+        tray.Visible=true;Hide();
+    }
+    void RestorePair(){
+        if(tray!=null)tray.Visible=false;
+        Show();WindowState=FormWindowState.Normal;Activate();
+    }
+    void LeaveSession(){
+        CloseWatch();session=false;firstGone=false;
+        if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;trayMenu.Dispose();trayMenu=null;}
+    }
+    void EndSession(){
+        if(!session)return;
+        if(!Visible)RestorePair();
+        bool lost=firstGone||SDL_JoystickConnected(pad)==0;
+        if(lost)Home();else Review();
+    }
+    void PairSample(){
+        if(!firstGone){
+            if(SDL_JoystickConnected(pad)==0){
+                firstGone=true;
+                try{if(xbox!=null)xbox.Disconnect();}catch{}
+                xbox=null;
+            }else{ReadInto(frame);Push();if(!session)return;}
+        }
+        if(peer!=null){
+            if(SDL_JoystickConnected(peer.pad)!=0){peer.ReadInto(peer.frame);peer.Push();}
+            if(SDL_JoystickConnected(peer.pad)==0||peer.xbox==null)DropPeer();
+        }
+        if(firstGone&&peer==null)EndSession();
+    }
+}

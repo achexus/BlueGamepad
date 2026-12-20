@@ -233,7 +233,7 @@ const string dll="SDL3.dll";
  case -1:return T("XInput okunamadı","XInput unavailable");
  case -2:return T("XInput · Değerler eşleşmedi","XInput · Values differ");
  default:return T("XInput · Girişleri serbest bırak","XInput · Release controls");}}
- void Stop(){if(pulse!=null){pulse.Dispose();pulse=null;}DropPeer();sent=false;primed=false;echo.Reset();echoClock.Reset();noApi=false;try{if(xbox!=null)xbox.Disconnect();}catch{}xbox=null;if(bus!=null){try{bus.Dispose();}catch{}bus=null;}ReleaseOutput();}
+ void Stop(){LeaveSession();if(pulse!=null){pulse.Dispose();pulse=null;}DropPeer();sent=false;primed=false;echo.Reset();echoClock.Reset();noApi=false;try{if(xbox!=null)xbox.Disconnect();}catch{}xbox=null;if(bus!=null){try{bus.Dispose();}catch{}bus=null;}ReleaseOutput();}
  bool primed; void Push(){if(xbox==null)return;try{if(!primed){xbox.SetAxisValue(A.LeftThumbX,1);xbox.SubmitReport();primed=true;}var report=BuildReport();
  if(sent&&report.bits==previousSent.bits&&report.Near(previousSent)){VerifyXbox();return;}
  for(int i=0;i<16;i++)if(keys[i]!=null)xbox.SetButtonState(keys[i],(report.bits&masks[i])!=0);
@@ -335,10 +335,8 @@ class KeyButton:Button{
  }catch{hint=T("XInput yuvası veya GamepadTester.exe bulunamadı.","XInput slot or GamepadTester.exe unavailable.");}}
  void Options(Button b){var m=new ContextMenuStrip{Font=Font};m.Items.Add(T("İki oyuncu…","Two players…"),null,(s,e)=>PairDialog()).Enabled=xbox==null&&live&&Supported(map);m.Items.Add(T("Arka planda çalıştır…","Run in background…"),null,(s,e)=>LaunchBackground()).Enabled=xbox==null&&live&&Supported(map)&&DriverState()==1&&!testing;if(xbox!=null)m.Items.Add(T("Test sonuçları","Test results"),null,(s,e)=>ShowResults());m.Items.Add(Adjusted()?T("Merkez düzeltmesini kapat","Disable center correction"):T("Merkezi düzelt (bu oturum)","Correct center (this session)"),null,(s,e)=>Center()).Enabled=live&&measure==DateTime.MinValue;m.Items.Add(T("Model olarak kaydet","Save as model"),null,(s,e)=>PublishLocal()).Enabled=live&&map.Any(x=>x.Valid);m.Items.Add(T("Test raporunu kaydet","Save test report"),null,(s,e)=>Report());m.Items.Add(T("SDL profilini kaydet","Save SDL profile"),null,(s,e)=>Export()).Enabled=map.Any(x=>x.Valid);m.Closed+=(s,e)=>BeginInvoke((Action)(()=>m.Dispose()));m.Show(b,new Point(0,0),ToolStripDropDownDirection.AboveRight);}
  
- void Home(){stage=0;ResetEvidence();pending=null;lostShape=null;lastDrift="";editing=false;Stop();if(pad!=IntPtr.Zero)SDL_CloseJoystick(pad);pad=IntPtr.Zero;home=true;live=false;measure=DateTime.MinValue;Clear();Text="Blue Gamepad  ·  0.8.0";warning="";page=0;back=null;title.Clear();
- Btn(en?"TR   Türkçe":"EN   English",780,28,161,Language);var name=L("Blue Gamepad",200,217,576,77,38,ink,true);name.TextAlign=ContentAlignment.MiddleCenter;
- var a=Btn(T("Yeni proje","New project"),316,333,344,()=>Devices(null),true);a.Height=58;var b=Btn(T("Proje aç","Open project"),316,405,344,Library);b.Height=54;Btn(T("Hazır modeller","Saved models"),316,468,344,Catalog).Height=54;
- AcceptButton=a;ActiveControl=a;Invalidate();}
+ void Home(){stage=0;ResetEvidence();pending=null;lostShape=null;lastDrift="";editing=false;Stop();if(pad!=IntPtr.Zero)SDL_CloseJoystick(pad);pad=IntPtr.Zero;home=true;live=false;measure=DateTime.MinValue;Clear();Text="Blue Gamepad  ·  0.9.0";warning="";page=0;back=null;title.Clear();
+ MainMenu();}
  void Page(int n,string caption,Action prev){Clear();page=n;back=prev;Btn(T("‹   Geri","‹   Back"),36,30,110,()=>back());
  var l=L(caption,160,128,656,65,28,ink,true);l.TextAlign=ContentAlignment.MiddleCenter;
  status=L("",138,511,700,70,17,Color.FromArgb(154,58,23),true);status.TextAlign=ContentAlignment.MiddleCenter;Invalidate();}
@@ -464,7 +462,7 @@ class KeyButton:Button{
  var empty=Btn(T("Çöpü boşalt","Empty trash"),160,432,180,()=>remove(true));empty.Enabled=any&&errors==0;empty.ForeColor=Color.Firebrick;
  var single=Btn(T("Kalıcı olarak sil","Delete permanently"),355,432,215,()=>remove(false));single.Enabled=any;single.ForeColor=Color.Firebrick;
  Btn(T("Geri yükle","Restore"),594,432,222,()=>{if(lb.SelectedIndex<0)return;try{var dest=Restore(entries[lb.SelectedIndex].FullName);Library();SelectFile(dest);}catch{status.Text=T("Geri yüklenemedi. Aynı adlı proje olup olmadığını kontrol et.","Restore failed. Check for duplicate names.");}},true).Enabled=any;}
- void Library(){Page(3,T("Projeler","Projects"),Home);Reload();if(HasDeleted())Btn(T("Silinenler","Deleted"),786,30,154,Deleted);
+ void Library(){Page(3,pairRequested?T("İlk oyuncunun projesi","Player one project"):T("Projeler","Projects"),Home);Reload();if(HasDeleted())Btn(T("Silinenler","Deleted"),786,30,154,Deleted);
  if(files.Count==0){var lbl=L(status.Text==""?T("Henüz kayıtlı projen yok.","No saved projects yet."):T("Açılabilir proje yok.","No readable projects."),222,245,532,58,20,muted);lbl.TextAlign=ContentAlignment.MiddleCenter;AcceptButton=Btn(T("Yeni proje","New project"),309,353,358,()=>Devices(null),true);return;}
  projects.Bounds=new Rectangle(164,212,648,180);projects.AccessibleName=T("Kayıtlı projeler","Saved projects");projects.TabIndex=1;Controls.Add(projects);
  Btn(T("Ad değiştir","Rename"),162,421,129,()=>EditTitle(false));Btn(T("Çoğalt","Duplicate"),294,421,110,()=>EditTitle(true));Btn(T("Çöpe at","Trash"),407,421,82,Archive).ForeColor=Color.FromArgb(172,40,51);
@@ -481,13 +479,14 @@ class KeyButton:Button{
  int returnInput=-1;
  ListBox mappingList;
  Button editButton;
- protected override bool ProcessCmdKey(ref Message m,Keys k){
+ protected override bool ProcessCmdKey(ref Message m,Keys k){if(session){if(k==Keys.Escape){EndSession();return true;}return base.ProcessCmdKey(ref m,k);}
  if(home&&page==3&&projects.Focused&&k==(Keys.Control|Keys.A)){for(int i=0;i<projects.Items.Count;i++)projects.SetSelected(i,true);return true;}if(!home&&mode==2&&stage==0&&k==Keys.F6&&missingRows.Length>0){JumpMissing();return true;}if(!home&&mode==2&&live&&k==Keys.Enter&&mappingList!=null&&ActiveControl==mappingList&&editButton!=null&&editButton.Enabled){editButton.PerformClick();return true;}
  if(k==Keys.Escape&&!home&&stage>0){if(stage==1)Review();else Guide(stage-1);return true;}if(k==Keys.Escape&&editing&&!home&&mode==1){Review();return true;}
  if(k==Keys.Escape){if(home&&back!=null)back();else if(!home)Home();return true;}return base.ProcessCmdKey(ref m,k);}
  bool Connect(){Device d=list.SelectedItem as Device;if(d==null)return false;pad=SDL_OpenJoystick(d.id);if(pad==IntPtr.Zero){status.Text=T("Cihaz açılamadı. Yenile’yi dene.","Could not open device. Try Refresh.");return false;}guid=d.guid;nb=SDL_GetNumJoystickButtons(pad);na=SDL_GetNumJoystickAxes(pad);nh=SDL_GetNumJoystickHats(pad);SDL_UpdateJoysticks();frame=Read();live=true;return true;}
  void Begin(){if(!CheckDraft())return;Reload();string name=title.Text.Trim();if(name.Length==0){status.Text=T("Proje adını yaz.","Enter a project name.");title.Focus();return;}if(projects.Items.Cast<string>().Any(x=>string.Equals(x,name,StringComparison.OrdinalIgnoreCase))){status.Text=T("Bu isim zaten kullanılıyor.","This name is already in use.");title.Focus();return;}if(!Connect()){CheckDraft();return;}if(SDL_JoystickConnected(pad)==0){SDL_CloseJoystick(pad);pad=IntPtr.Zero;live=false;LoseDraftDevice();return;}if(chosen!=null&&(chosen.device!=guid||chosen.shape!=Shape())){SDL_CloseJoystick(pad);pad=IntPtr.Zero;live=false;status.Text=T("Model ile cihazın giriş düzeni uyuşmuyor.","Model and device layout do not match.");return;}project=name;loadedLines=null;file=Path.Combine(folder,Guid.NewGuid().ToString("N")+".pad");map=chosen==null?Blank():chosen.binds;Save();if(warning!=""){SDL_CloseJoystick(pad);pad=IntPtr.Zero;live=false;status.Text=warning;return;}if(chosen==null)Go(0);else Review();}
- void ResumeProject(){try{var path=selectedFile;string g=ReadProfile(path)[1];var d=list.SelectedItem as Device;live=false;if(d!=null&&d.guid!=g){status.Text=T("Bu kol projeyle eşleşmiyor.","Controller does not match the project.");return;}if(d!=null&&d.guid==g){if(!Connect())return;}else{guid=g;frame=new Frame();}LoadFile(path);int i=Array.FindIndex(map,0,20,x=>x.k=="");if(live&&i>=0)Go(i);else Review();}catch{Home();Library();status.Text=T("Proje veya cihaz düzeni uyumsuz. Kayıt değiştirilmedi.","Incompatible project or device layout. No changes made.");}}
+ void ResumeProject(){try{var path=selectedFile;string g=ReadProfile(path)[1];var d=list.SelectedItem as Device;live=false;if(d!=null&&d.guid!=g){status.Text=T("Bu kol projeyle eşleşmiyor.","Controller does not match the project.");return;}if(d!=null&&d.guid==g){if(!Connect())return;}else{guid=g;frame=new Frame();}LoadFile(path);int i=Array.FindIndex(map,0,20,x=>x.k=="");bool startPair=pairRequested&&live;pairRequested=false;
+ if(live&&i>=0)Go(i);else{Review();if(startPair)PairDialog();}}catch{Home();Library();status.Text=T("Proje veya cihaz düzeni uyumsuz. Kayıt değiştirilmedi.","Incompatible project or device layout. No changes made.");}}
  void Go(int i){stage=0;Array.Clear(phase,0,phase.Length);if(editing)returnInput=i;Stop();measure=DateTime.MinValue;if(i>=20&&!editing){Guide(1);return;}home=false;mode=1;step=i;ResetLearn();LayoutPage();}
  Frame previous;
  Binding pending;int generation;void ResetLearn(){bool held=pending!=null;pending=null;if(held&&mode==1&&!home)LayoutPage();previous=null;stable=0;rest=null;first=pressed=null;hint=T("Tuşları bırak.","Release all controls.");}
@@ -545,7 +544,7 @@ class KeyButton:Button{
  action.Text=Adjusted()?T("Düzeltmeyi kaldır","Remove correction"):T("Merkezi düzelt","Correct center");
  sub.Text=Adjusted()?T("Düzeltme açık · ","Correction on · ")+CenterNames():action.Enabled?T("Hazır · ","Ready · ")+string.Join(" / ",Enumerable.Range(0,2).Where(j=>readyCenter[j]).Select(j=>j==0?T("Sol","Left"):T("Sağ","Right"))):T("İki tutarlı ölçüm yok. Geri dönüp ölç veya düzeltmeden devam et.","Two consistent readings needed. Go back or continue without correction.");
  }
- void LayoutPage(){int token=++generation;lastVisual=-1;Clear();Text="Blue Gamepad  ·  0.8.0   /   "+project;Btn(T("‹   Ana sayfa","‹   Home"),36,28,137,Home);L(project,190,28,524,40,17,ink,true);L(live?T("●  Bağlı","●  Connected"):T("○  Çevrimdışı","○  Offline"),746,28,190,40,14,live?blue:muted,true).TextAlign=ContentAlignment.MiddleRight;
+ void LayoutPage(){int token=++generation;lastVisual=-1;Clear();Text="Blue Gamepad  ·  0.9.0   /   "+project;Btn(T("‹   Ana sayfa","‹   Home"),36,28,137,Home);L(project,190,28,524,40,17,ink,true);L(live?T("●  Bağlı","●  Connected"):T("○  Çevrimdışı","○  Offline"),746,28,190,40,14,live?blue:muted,true).TextAlign=ContentAlignment.MiddleRight;
  if(stage>0&&mode==2){GuidePage();return;}
  if(mode==1){
 
@@ -604,7 +603,7 @@ class KeyButton:Button{
  var untouched=frame;frame=Read();frame["b2"]=32767;refresh();Check(buttons.Contains("b2")&&ProbeResult(buttons,axes).Contains("X"),"digital stick warning");
  buttons.Clear();frame=Read();frame["a2"]=23000;frame["a3"]=-21000;refresh();Check(axes.Count>=2&&ProbeResult(buttons,axes).Contains("a2"),"analog probe");frame=untouched;d.Close();};
  try{d.ShowDialog(this);}finally{timer.Stop();probing=false;if(live&&mode==2)LayoutPage();}}}
- void UpdateText(){if(stage>0){GuideText();return;}sub.Text=mode==2&&lastDrift!=""&&hint==lastDrift&&centerNote!=""?compactResult:hint;status.Text=warning!=""?warning:mode==1?(Stick(step)&&pending==null?Axes():""):xbox!=null?EchoNote():map.Any(m=>m.k=="?")?T("Yanıt yok kaydı tek başına arıza kanıtı değildir.","No response alone does not prove a hardware fault."):"";}
+ void UpdateText(){if(session){SessionText();return;}if(stage>0){GuideText();return;}sub.Text=mode==2&&lastDrift!=""&&hint==lastDrift&&centerNote!=""?compactResult:hint;status.Text=warning!=""?warning:mode==1?(Stick(step)&&pending==null?Axes():""):xbox!=null?EchoNote():map.Any(m=>m.k=="?")?T("Yanıt yok kaydı tek başına arıza kanıtı değildir.","No response alone does not prove a hardware fault."):"";}
  string Bits(){return string.Concat(Enumerable.Range(0,Math.Min(nb,32)).Reverse().Select(i=>frame.Get("b"+i)>0?"1":"0"));}
  string DriftStats(int i){
  var sorted=samples[i].OrderBy(v=>v).ToArray();
@@ -669,7 +668,7 @@ class KeyButton:Button{
  string Results(){int a,b;return Results(out a,out b);}
  string Results(out int center,out int inputs){
  int total=map.Take(27).Count(m=>m.Valid);var r=new StringBuilder();
- r.AppendLine("Blue Gamepad 0.8.0   /   "+project+"   /   "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+ r.AppendLine("Blue Gamepad 0.9.0   /   "+project+"   /   "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
  r.AppendLine(live?T("Bağlı","Connected"):T("Çevrimdışı","Offline"));
  if(xbox!=null)r.AppendLine(EchoNote());if(Adjusted())r.AppendLine(T("Düzeltilmiş çıkış: ","Corrected output: ")+CenterNames()+T(" · Ölçümler ham veridir."," · Measurements are raw."));r.AppendLine(T("Eşlenen giriş: ","Mapped: ")+total+T("    Basılıp bırakılan veya hareket ettirilen: ","    Cycled: ")+cycles.Take(27).Count(x=>x>0));
  r.AppendLine();r.AppendLine(T("KONTROL LİSTESİ","CHECKLIST"));r.AppendLine(Advice());r.AppendLine();r.AppendLine(Checklist());
@@ -742,7 +741,7 @@ class KeyButton:Button{
  long next=Visual();if(next==lastVisual)return;lastVisual=next;
  Invalidate(new Rectangle(ox+36,oy+112,550,374));
  }
- bool polling;void Poll(){if(polling)return;polling=true;try{PollCore();}finally{polling=false;}}void PollCore(){if(home){AutoScan();return;}if(!live)return;SDL_UpdateJoysticks();if(SDL_JoystickConnected(pad)==0){ResetPair();ClearCenter();lastDrift="";Array.Clear(phase,0,phase.Length);interrupted=mode==1?step:-1;singleEdit=editing;lostShape=Shape();SDL_CloseJoystick(pad);pad=IntPtr.Zero;live=false;frame=new Frame();Review();hint=T("Bağlantı kesildi.","Controller disconnected.");UpdateText();return;}frame=Read();if(probing)return;if(mode==1){Learn();if(mode==1)Signal();}else{Observe();Push();if(measure!=DateTime.MinValue)Drift();else TrackReturn();}UpdateText();RefreshDiagram();}
+ bool polling;void Poll(){if(polling)return;polling=true;try{PollCore();}finally{polling=false;}}void PollCore(){if(session){if(Visible)SessionText();return;}if(home){AutoScan();return;}if(!live)return;SDL_UpdateJoysticks();if(SDL_JoystickConnected(pad)==0){ResetPair();ClearCenter();lastDrift="";Array.Clear(phase,0,phase.Length);interrupted=mode==1?step:-1;singleEdit=editing;lostShape=Shape();SDL_CloseJoystick(pad);pad=IntPtr.Zero;live=false;frame=new Frame();Review();hint=T("Bağlantı kesildi.","Controller disconnected.");UpdateText();return;}frame=Read();if(probing)return;if(mode==1){Learn();if(mode==1)Signal();}else{Observe();Push();if(measure!=DateTime.MinValue)Drift();else TrackReturn();}UpdateText();RefreshDiagram();}
 static Bitmap LoadArt(){
  var bitmap=new Bitmap(480,320,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
  using(var stream=typeof(Studio).Assembly.GetManifestResourceStream("Controller.png"))
@@ -752,10 +751,8 @@ static Bitmap LoadArt(){
  readonly Bitmap controllerArt=LoadArt();
  static int[] xs={422,455,389,422,174,201,174,147,165,435,165,435,275,325,236,364};
  static int[] ys={281,248,248,215,220,248,276,248,172,172,131,131,254,254,325,325};
- protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);var g=e.Graphics;g.TranslateTransform(ox,oy);g.SmoothingMode=SmoothingMode.AntiAlias;if(home){if(page==2)Round(g,Color.White,268,260,440,57,14);if(page==0){using(var p=new GraphicsPath()){p.AddBezier(452,144,463,136,513,136,524,144);p.AddBezier(524,144,537,155,553,212,532,208);p.AddLine(532,208,514,190);p.AddLine(514,190,462,190);p.AddLine(462,190,444,208);p.AddBezier(444,208,423,212,439,155,452,144);p.CloseFigure();using(var brush=new SolidBrush(blue))g.FillPath(brush,p);}
- using(var pen=new Pen(Color.White,5)){pen.StartCap=pen.EndCap=LineCap.Round;g.DrawLine(pen,456,166,472,166);g.DrawLine(pen,464,158,464,174);}
- g.FillEllipse(Brushes.White,504,166,9,9);g.FillEllipse(Brushes.White,515,156,9,9);}return;}
-
+ protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);var g=e.Graphics;g.TranslateTransform(ox,oy);g.SmoothingMode=SmoothingMode.AntiAlias;if(home){if(page==2)Round(g,Color.White,268,260,440,57,14);if(page==0)Welcome(g);return;}
+ if(session){DrawSession(g);return;}
  using(var sep=new Pen(Color.FromArgb(221,230,245))){if(mode==1)g.DrawLine(sep,38,99,938,99);g.DrawLine(sep,38,532,938,532);}
  var state=g.Save();g.InterpolationMode=InterpolationMode.HighQualityBicubic;
  g.DrawImageUnscaled(controllerArt,60,154);
@@ -831,7 +828,7 @@ static Bitmap LoadArt(){
  send("0,255,255,32767,-32767,32767,-32767");
  for(int i=0;i<6;i++)SDL_SetJoystickVirtualAxis(pad,i,0);send(idle);TrialTest(id);send(idle);
  }finally{Stop();LayoutPage();}External(id,"absent");}
- void Test(){testing=true;en=false;tick.Stop();folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");Home();Show();Application.DoEvents();Check(Controls.Count==5,"home");Shot("Home");Controls.OfType<Button>().Single(x=>x.Text==T("Proje aç","Open project")).PerformClick();Check(page==3,"library button");Check(files.Count==0,"empty");Shot("Empty");back();Check(page==0,"back");Controls.OfType<Button>().Single(x=>x.Text==T("Yeni proje","New project")).PerformClick();Check(page==1,"new button");Shot("Device");byte[] desc=new byte[136];desc[0]=136;desc[12]=6;desc[14]=13;desc[18]=1;uint id=SDL_AttachVirtualJoystick(desc);Check(id>0,"attach");System.Threading.Thread.Sleep(780);Poll();
+ void Test(){testing=true;en=false;tick.Stop();folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");Home();Show();Application.DoEvents();Check(Controls.Count==6,"home");Shot("Home");Controls.OfType<Button>().Single(x=>x.Text==T("Proje aç","Open project")).PerformClick();Check(page==3,"library button");Check(files.Count==0,"empty");Shot("Empty");back();Check(page==0,"back");Controls.OfType<Button>().Single(x=>x.Text==T("Yeni proje","New project")).PerformClick();Check(page==1,"new button");Shot("Device");byte[] desc=new byte[136];desc[0]=136;desc[12]=6;desc[14]=13;desc[18]=1;uint id=SDL_AttachVirtualJoystick(desc);Check(id>0,"attach");System.Threading.Thread.Sleep(780);Poll();
  Check(list.Items.Cast<Device>().Any(x=>x.id==id),"auto detect");
  list.SelectedIndex=list.Items.Cast<Device>().ToList().FindIndex(d=>d.id==id);
  uint hotDevice=SDL_AttachVirtualJoystick(desc);Check(hotDevice>0,"hotDevice attach");ScanDevices(false);Check(((Device)list.SelectedItem).id==id,"keep selected");Shot("TwoPads");

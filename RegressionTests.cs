@@ -21,7 +21,7 @@ partial class Studio{
  Verify("reject active profile",!SafeTrash(restored));Deleted();Verify("trash size displayed",Controls.OfType<System.Windows.Forms.ListBox>().Single().Items[0].ToString().Contains(SizeOfFile(len)));
  File.AppendAllText(item.FullName,"x");bool stale=false;try{Purge(item);}catch(IOException){stale=true;}Verify("changed file protected",stale&&File.Exists(item.FullName));
  item.Refresh();Verify("purge bytes",Purge(item)==len+1);Verify("purge isolation",!HasDeleted()&&File.Exists(restored));Library();
- Home();Verify("home actions",Controls.OfType<System.Windows.Forms.Button>().Count()==4);
+ Home();Verify("home actions",Controls.OfType<System.Windows.Forms.Button>().Count()==5);
  }
   void ProfileChecks(){
  Home();folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");Directory.CreateDirectory(folder);

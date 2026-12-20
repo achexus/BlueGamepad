@@ -1,3 +1,19 @@
+# Blue Gamepad 0.9.0 · Windows x64
+
+İki oyuncu için önce her modelin eşlemesini kaydet. Aynı modelde iki kol aynı profili kullanabilir. Ana menü → İki oyuncu → ilk proje ve fiziksel kol → ikinci kol ve profil → İkisini başlat. Her sütunda proje, Xbox yuvası, canlı düğme ve çubuk hareketi görünür. Arka plana al ile pencere gizlenir, çıkışlar aynı süreçte sürer. Bildirim simgesine çift tıklayarak geri dön. Pencereyi kapatmak iki çıkışı durdurur. Bir kol ayrılırsa diğer oyuncu devam eder. Yeniden eklemek için oturumu bitirip aç. İkinci oyuncu kendi kayıtlı eşlemesini kullanır, oturumluk kalibrasyon paylaşılmaz.
+
+## Harici kumanda testi
+1. İki kaynak kol ile Blue Gamepad dışında kullanacağın üçüncü kolu oturumdan önce bağla. Başka sanal kumanda yazılımlarını kapat. İki boş Xbox yuvası gerekir.
+2. İki oyuncu ekranında iki Xbox bağlantısının hazır olmasını bekle. İki oyuncunun kumandalarını bırak.
+3. Çakışma testi'ne bas. Altı saniye boyunca yalnızca üçüncü kolun yönlerine, düğmelerine bas ve çubuklarını hareket ettir.
+4. Program, çıkışlar açılmadan önce mevcut olan seçilmemiş SDL cihazlarında hareket arar. İki XInput yuvasını örnekler. Eşikler eksen için 3000, tetik için 12, düğme için herhangi bir değişimdir. Dış eksen hareketi eşiği 9000. Çok kısa darbeler kaçabilir. Sinyal gelmemesi başarı sayılmaz. Değişim görüldüğünde iki oyuncunun kendi çubukları da sapmış olabilir.
+5. Oyunda üçüncü kolu doğrudan kullan. Windows fiziksel girişleri gizlemez. Oyunun fiziksel ve sanal kolu birlikte eşlemesi bu testin kapsamı dışındadır.
+
+## Test kaydı
+545 yönetilen kontrol, CoreParity, SDL ve ViGEmBus ile bağımsız XInput doğrulaması geçti. İki sanal SDL kaynak ve seçilmemiş üçüncü SDL cihazıyla 256 değişim, kasıtlı çakışma, hareketsiz kontrol, her iki ayrılma sırası ve tepsiye geçiş sınandı. Otomatik testte altı saniyelik gözlem sonlandırma işlemi hızlandırıldı. Gerçek üçüncü kol bağlı değildi. Örnekleme medyanı 1,550 ms, p95 1,871 ms. Bu uçtan uca gecikme değildir.
+
+
+## Önceki sürüm notları
 # Blue Gamepad 0.8.0 · Windows x64
 İki oyuncu için Sonuç → Diğer işlemler → İki oyuncu. Ayrıntılar [LATENCY.md](LATENCY.md) içinde.
 Yerel C++ çekirdek sürümü. BlueGamepad.exe, GamepadTester.exe, BlueGamepadCore.dll, SDL3.dll ve Nefarius.ViGEm.Client.dll aynı klasörde kalmalıdır. Çalışan önceki sürüm [v0.5.0](https://github.com/achexus/BlueGamepad/tree/v0.5.0) etiketinde.
