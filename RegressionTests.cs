@@ -21,7 +21,35 @@ partial class Studio{
  Verify("reject active profile",!SafeTrash(restored));Deleted();Verify("trash size displayed",Controls.OfType<System.Windows.Forms.ListBox>().Single().Items[0].ToString().Contains(SizeOfFile(len)));
  File.AppendAllText(item.FullName,"x");bool stale=false;try{Purge(item);}catch(IOException){stale=true;}Verify("changed file protected",stale&&File.Exists(item.FullName));
  item.Refresh();Verify("purge bytes",Purge(item)==len+1);Verify("purge isolation",!HasDeleted()&&File.Exists(restored));Library();
- Home();Verify("home actions",Controls.OfType<System.Windows.Forms.Button>().Count()==6);
+ Home();Verify("home actions",Controls.OfType<System.Windows.Forms.Button>().Count()==7);
+ for(int k=0;k<16;k++){
+ Verify("hit "+k,HitInput(xs[k],ys[k]+(k==10||k==11?16:0))==k);
+ Verify("second point "+k,Enumerable.Range(0,16).Count(z=>IconPoint(z,true)==IconPoint(k,true))==1);}
+ var testValues=new float[21];
+ for(int input=0;input<21;input++){
+ Array.Clear(testValues,0,21);testValues[input]=1;
+ XState result;int ok=Core.bg_report(testValues,21,out result);
+ int expected=input<16?masks[input]:input==20?1024:0;
+ Verify("isolated command "+input,ok==1&&result.bits==expected&&result.lt==(input==10?255:0)&&result.rt==(input==11?255:0)&&result.lx==(input==16?32767:0)&&result.ly==(input==17?-32767:0)&&result.rx==(input==18?32767:0)&&result.ry==(input==19?-32767:0));
+ }
+ Verify("no dead space match",HitInput(320,400)==-1);
+ using(var bmp=new System.Drawing.Bitmap(450,420))
+ using(var g=System.Drawing.Graphics.FromImage(bmp)){
+ PaintSafely(g,()=>{throw new ArgumentException();},this,"render test");
+ Verify("reported drawing error",issues.Any(z=>z.Contains("render test")));
+ for(int k=0;k<32;k++)Issue("test"+k);
+ Verify("bounded issue list",issues.Count==30);
+ issues.Clear();
+ for(int k=0;k<16;k++){
+ var value=new XState{bits=masks[k],lt=(byte)(k==10?255:0),rt=(byte)(k==11?255:0)};
+ foreach(bool second in new[]{false,true}){
+ PaintController(g,0,second,value,true);
+ var center=IconPoint(k,second);int yellow=0;
+ for(int a=-6;a<=6;a++)for(int b=-5;b<=5;b++){
+ var px=bmp.GetPixel(95+center.X+a+(k>=14?16:0),199+center.Y+b);if(px.R>230&&px.G>160&&px.B<40)yellow++;}
+ Verify("button lit "+k+" "+second,yellow>8);g.Clear(System.Drawing.Color.White);
+ }}}
+
  var rc=new RouteCheck();rc.Start();rc.Feed(true,true,true,12);Verify("wait for rest",rc.phase==1);
  rc.Feed(false,false,true,15);rc.Feed(true,false,true,45);rc.Feed(false,false,true,70);rc.Feed(false,true,true,110);Verify("wait for Xbox release",rc.phase==5);rc.Feed(false,false,true,160);rc.Feed(false,false,true,400);Verify("settle window",rc.phase==6);rc.Feed(false,false,true,420);Verify("trace changes",rc.events.Count==6);Verify("serial route proof",!rc.Running&&rc.result.Contains("XInput"));
  rc.Start();rc.Feed(false,false,true,0);rc.Feed(true,true,true,15);Verify("both active",!rc.Running&&!rc.result.Contains("XInput"));

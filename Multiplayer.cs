@@ -75,7 +75,7 @@ partial class Studio {
         if(other==null)return;
         other.Stop();
         if(other.pad!=IntPtr.Zero)SDL_CloseJoystick(other.pad);
-        other.pad=IntPtr.Zero;other.tick.Dispose();other.Dispose();
+        other.pad=IntPtr.Zero;other.tick.Dispose();other.controllerArt.Dispose();other.list.Dispose();other.projects.Dispose();other.title.Dispose();other.Dispose();
     }
     void AddPeer(uint id,string path){
         if(NativeSlot(id)>=0||peer!=null||id==0||id==SDL_GetJoystickID(pad)||!live||SDL_JoystickConnected(pad)==0)throw new InvalidOperationException();

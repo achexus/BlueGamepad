@@ -1,10 +1,26 @@
+# Blue Gamepad 0.11.0 · Windows x64
+
+Party Animals bölünmüş ekran sorunu kullanıcı tarafından çözüldü olarak bildirildi. Bu sürümde Steam, oyun ayarları ve Windows sürücüleri değiştirilmedi.
+
+## Kullanım
+Eşlemeler ekranındaki 16 fiziksel düğmeden birini veya LX, LY, RX, RY eksenlerinden birini seç. Seçilen satır mavi halkayla gösterilir. Enter veya Seçili girişi yeniden öğret ile devam et. Seçmek tek başına atamayı değiştirmez. Liste güncellemelerinde satır ve kaydırma konumu korunur.
+
+İkinci kol antrasit renkli ve asimetrik tasarımlıdır. İki oyuncunun çizimi Xbox raporlarını esas alır. Sarı ışık düğme basışını, turkuaz noktalar analog hareketi gösterir. Bağlantı koptuğunda son basışlar ekranda kalmaz. USB + Xbox ve İki USB kolu ayrı girişlerdir.
+
+Ana menü → Hatalar veya F1. Bu oturumdaki son 30 kayıt, çizim hataları, kopmalar, kayıt uyarıları ve kısa çözüm önerileri. Kaydı kaydet ile yerel TXT oluştur. Oturum bittiğinde liste silinir. Form, düğme ve liste çiziminde hata yakalanırsa yedek metin gösterilir. Büyük kırmızı X'in gerçek nedeni yeniden üretilemedi. Kasıtlı çizim istisnası ile kayıt ve hata sınırı test edildi.
+
+## Doğrulama
+648 otomatik kontrol, CoreParity, SDL entegrasyonu, ViGEmBus ve bağımsız XInput okuyucu testleri geçti. 16 düğmenin iki resimdeki vurgusu, 20 seçim hedefi, 21 rapor komutu, üçüncü kaynak yalıtımı ve her iki ayrılma sırası denendi. Mevcut Xbox aygıtı bu turda simüle edildi. XInput.txt, render.txt ve cases.tsv test çıktılarıdır. Fiziksel oyun içi gecikme ölçülmedi.
+
+## Eski sürüm notları
+
 # Blue Gamepad 0.10.0 · Windows x64
 
 Ana menüden USB + Xbox seç. Sol taraftan dönüştürülecek kolu, sağdan mevcut XInput kolunu seç. Proje listesi cihaz kimliğine uyan, temel kurulum adımları tamamlanmış kayıtları gösterir. 20/20, eşleme sayısıdır. Fiziksel test sonucu değildir. Yeni bağlantıdan sonra Yenile'yi kullan.
 
 Girişleri sına → iki kolu bırak → USB kolunda bir tuşa basıp bırak → fiziksel Xbox'ta bir tuşa basıp bırak. Son hareketten sonra 250 ms beklenir. Test 25 saniyede sonlanır. Yuva kaybı, yanlış sıra, iki yuvada eşzamanlı hareket ve bırakma sonrasında hareket ayrı sonuç üretir. Raporu kaydet ile proje adını, 1'den başlayan yuva numaralarını ve testin ilk 60 hareket değişimini kaydet. Süreler testin başlangıcına göredir.
 
-Bu test yalnız Windows XInput üzerinden görülen tepkileri karşılaştırır. Oyunun fiziksel USB cihazını da görmesini önlemez. Party Animals bölünmüş ekran çakışması açık hata. Brawlhalla gecikmesi uçtan uca ölçülmedi. Sürücü veya Steam ayarı değiştirilmedi.
+Bu test yalnız Windows XInput üzerinden görülen tepkileri karşılaştırır. Oyunun fiziksel USB cihazını da görmesini önlemez. Party Animals sorunu 0.11.0 öncesinde kullanıcı tarafından çözüldü olarak bildirildi. Brawlhalla gecikmesi uçtan uca ölçülmedi. Sürücü veya Steam ayarı değiştirilmedi.
 
 ## Teknik değerlendirme
 Aynı altı ölçüte eşit ağırlık verildi. Puanlar test geçme oranı değil, ürün değerlendirmesidir.
