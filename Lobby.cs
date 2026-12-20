@@ -66,8 +66,10 @@ partial class Studio {
         stateLabels[1].Text=directOK?T("Doğrudan Xbox   ·   ","Direct Xbox   ·   ")+(direct+1):T("Bağlantı kesildi","Disconnected");
         activityLabels[0].Text=virtualOK?StateText(virtualState):"—";
         activityLabels[1].Text=directOK?StateText(directState):"—";
+        testButton.Enabled=directOK&&virtualOK;
+        testButton.Text=checkRoutes.Running?T("İptal","Cancel"):T("Girişleri sına","Test inputs");
         sessionNote.Text=!directOK?T("Fiziksel Xbox ayrıldı. USB çıkışı devam ediyor.","Xbox disconnected. USB output stays active."):
-            T("Oyunda bu iki Xbox yuvasını kullan. USB Gamepad’i ayrıca seçme.","Use both Xbox slots in game. Do not assign the USB pad again.");
+            checkRoutes.Message()!=""?checkRoutes.Message():T("Oyunda bu iki Xbox yuvasını kullan. USB Gamepad’i ayrıca seçme.","Use both Xbox slots in game. Do not assign the USB pad again.");
         if(paintClock.ElapsedMilliseconds>=32){paintClock.Restart();Invalidate(new Rectangle(ox+44,oy+186,886,181));}
     }
     void DirectMini(Graphics g,int x,XState s){
@@ -81,8 +83,19 @@ partial class Studio {
     void SaveRoutes(){
         using(var dialog=new SaveFileDialog{FileName="BlueGamepad-routes.txt",Filter="TXT|*.txt"}){
             if(dialog.ShowDialog(this)!=DialogResult.OK||direct<0)return;
-            try{File.WriteAllLines(dialog.FileName,new[]{"Blue Gamepad 0.9.1","USB -> ViGEm XInput index "+echo.slot,"Direct XInput index "+direct,
-                "Active slots (zero based): "+string.Join(",",BeforeSlots()),"USB output: "+(virtualOK?StateText(virtualState):"offline"),"Direct: "+(directOK?StateText(directState):"offline")});}
+            try{
+                var lines=new List<string>{"Blue Gamepad 0.10.0  ·  "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    T("Proje  ·  ","Project  ·  ")+project,
+                    T("USB → Sanal Xbox  ","USB → Virtual Xbox  ")+(virtualOK?(echo.slot+1).ToString():"—"),
+                    T("Doğrudan Xbox  ","Direct Xbox  ")+(directOK?(direct+1).ToString():"—"),
+                    T("Windows yuvaları  ·  ","Windows slots  ·  ")+string.Join(", ",BeforeSlots().Select(x=>x+1)),
+                    "",T("Giriş testi","Input test"),
+                    checkRoutes.Running?T("Tamamlanmadı","Incomplete"):checkRoutes.result==""?T("Yapılmadı","Not run"):checkRoutes.result,
+                    "",T("Test başlangıcından itibaren değişimler (ilk 60)","Transitions since test start (first 60)")};
+                lines.AddRange(checkRoutes.events);
+                lines.Add("");lines.Add(T("Süreler gecikme ölçümü değildir. Bu test oyunun ham USB girişini okuyup okumadığını göstermez.","Times are relative to test start. This test cannot tell if a game also reads the raw USB device."));
+                File.WriteAllLines(dialog.FileName,lines,System.Text.Encoding.UTF8);
+            }
             catch(Exception){MessageBox.Show(T("Dosya yazılamadı.","Cannot save file."));}
         }
     }
@@ -187,23 +200,27 @@ partial class Studio {
         using(var f=new Font("Segoe UI",29,FontStyle.Bold,GraphicsUnit.Pixel))
         using(var small=new Font("Segoe UI",14,FontStyle.Regular,GraphicsUnit.Pixel)){
             g.DrawString("Blue Gamepad",f,Brushes.White,64,69);
-            g.DrawString("WINDOWS    /    0.9.1",small,Brushes.LightBlue,67,503);
+            g.DrawString("WINDOWS    /    0.10.0",small,Brushes.LightBlue,67,503);
         }
     }
     void MainMenu(){
         pairRequested=false;
         Btn(en?"TR   Türkçe":"EN   English",770,42,158,Language);
-        L(T("Oyun kolları","Controllers"),538,123,385,56,32,ink,true);
-        var add=Btn(T("Yeni proje","New project"),537,202,384,()=>Devices(null),true);add.Height=58;
-        var open=Btn(T("Proje aç","Open project"),537,271,384,Library);open.Height=58;
-        var pair=Btn(T("İki oyuncu","Two players"),537,340,384,()=>{pairRequested=true;Library();});pair.Height=58;
-        Btn(T("Hazır modeller","Saved models"),537,409,384,Catalog).Height=58;
+        L(T("Oyun kolları","Controllers"),538,100,385,56,32,ink,true);
+        var add=Btn(T("Yeni proje","New project"),537,178,384,()=>Devices(null),true);add.Height=58;
+        var open=Btn(T("Proje aç","Open project"),537,247,384,Library);open.Height=58;
+        Btn("USB + Xbox",537,316,384,MixedPicker).Height=58;
+        var pair=Btn(T("İki USB kolu","Two USB pads"),537,385,384,()=>{pairRequested=true;Library();});pair.Height=58;
+        Btn(T("Hazır modeller","Saved models"),537,454,384,Catalog).Height=58;
         AcceptButton=add;ActiveControl=add;Invalidate();
     }
     void SessionScreen(){
-        if(direct>=0)Text="Blue Gamepad  ·  0.9.1   /   USB + Xbox   /   "+project;session=true;firstGone=false;finding="";Clear();generation++;
-        L(direct>=0?T("USB + Xbox","USB + Xbox"):T("İki oyuncu","Two players"),44,31,450,55,28,ink,true);
-        if(direct>=0)testButton=Btn(T("Raporu kaydet","Save report"),528,39,176,SaveRoutes);else testButton=Btn(T("Çakışma testi","Isolation test"),528,39,176,BeginCheck);
+        if(direct>=0)Text="Blue Gamepad  ·  0.10.0   /   USB + Xbox   /   "+project;session=true;firstGone=false;finding="";Clear();generation++;
+        L(direct>=0?T("USB + Xbox","USB + Xbox"):T("İki oyuncu","Two players"),44,31,296,55,28,ink,true);
+        if(direct>=0){
+            checkRoutes.events.Clear();checkRoutes.Finish("");testButton=Btn(T("Girişleri sına","Test inputs"),349,39,168,RunCheck,true);
+            Btn(T("Raporu kaydet","Save report"),528,39,176,SaveRoutes);
+        }else testButton=Btn(T("Çakışma testi","Isolation test"),528,39,176,BeginCheck);
         Btn(T("Arka plana al","Minimize to tray"),711,39,220,MinimizePair);
         for(int i=0;i<2;i++){
             int x=48+i*454;
@@ -242,7 +259,7 @@ partial class Studio {
         using(var pen=new Pen(Color.FromArgb(211,222,239)))g.DrawLine(pen,45,480,930,480);
     }
     void MinimizePair(){
-        if(isolation.IsRunning){CloseWatch();finding=T("Test durduruldu.","Test stopped.");}if(tray==null){
+        if(checkRoutes.Running)checkRoutes.Finish(T("Test durduruldu.","Test stopped."));if(isolation.IsRunning){CloseWatch();finding=T("Test durduruldu.","Test stopped.");}if(tray==null){
             trayMenu=new ContextMenuStrip();
             trayMenu.Items.Add(T("Pencereyi aç","Show window"),null,(s,e)=>RestorePair());
             trayMenu.Items.Add(T("Oturumu bitir","End session"),null,(s,e)=>EndSession());
@@ -270,7 +287,7 @@ partial class Studio {
             if(SDL_JoystickConnected(pad)==0){EndSession();return;}
             ReadInto(frame);Push();
             if(!session){if(!Visible)RestorePair();Review();return;}
-            if(echo.slot==direct){EndSession();hint=T("Xbox yuva çakışması. Çıkış durdu.","Xbox slot conflict. Output stopped.");UpdateText();}
+            TrackSlots();if(echo.slot==direct){EndSession();hint=T("Xbox yuva çakışması. Çıkış durdu.","Xbox slot conflict. Output stopped.");UpdateText();}
             return;
         }
         if(!firstGone){

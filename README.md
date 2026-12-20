@@ -1,3 +1,22 @@
+# Blue Gamepad 0.10.0 · Windows x64
+
+Ana menüden USB + Xbox seç. Sol taraftan dönüştürülecek kolu, sağdan mevcut XInput kolunu seç. Proje listesi cihaz kimliğine uyan, temel kurulum adımları tamamlanmış kayıtları gösterir. 20/20, eşleme sayısıdır. Fiziksel test sonucu değildir. Yeni bağlantıdan sonra Yenile'yi kullan.
+
+Girişleri sına → iki kolu bırak → USB kolunda bir tuşa basıp bırak → fiziksel Xbox'ta bir tuşa basıp bırak. Son hareketten sonra 250 ms beklenir. Test 25 saniyede sonlanır. Yuva kaybı, yanlış sıra, iki yuvada eşzamanlı hareket ve bırakma sonrasında hareket ayrı sonuç üretir. Raporu kaydet ile proje adını, 1'den başlayan yuva numaralarını ve testin ilk 60 hareket değişimini kaydet. Süreler testin başlangıcına göredir.
+
+Bu test yalnız Windows XInput üzerinden görülen tepkileri karşılaştırır. Oyunun fiziksel USB cihazını da görmesini önlemez. Party Animals bölünmüş ekran çakışması açık hata. Brawlhalla gecikmesi uçtan uca ölçülmedi. Sürücü veya Steam ayarı değiştirilmedi.
+
+## Teknik değerlendirme
+Aynı altı ölçüte eşit ağırlık verildi. Puanlar test geçme oranı değil, ürün değerlendirmesidir.
+- Arayüz 75 → 81. Doğrudan kurulum ekranı var. Dar alanda uzun aygıt adları hâlâ kısalabiliyor.
+- Kurulum 68 → 80. Uyumlu profiller ve giriş sayısı görünür. Cihaz kimliği değişirse otomatik geçiş yok.
+- Performans 84 → 84. Sınırlı örnekleme testi var, oyun içinde gecikme ölçümü yok.
+- Hata teşhisi 60 → 79. Sıralı test ve hareket raporu var. Ham USB'yi okuyan oyunu belirleyemez.
+- Çoklu kol 65 → 67. Mevcut fiziksel Xbox ile bir sanal kaynak doğrulandı. İki fiziksel koldan eşzamanlı oyun denemesi eksik.
+- Oyun uyumluluğu 41 → 41. Party Animals ve Brawlhalla geri bildirimleri açık.
+Toplam 65,5 → 72/100.
+
+
 # Blue Gamepad 0.9.1 · USB + Xbox
 Ana menü → İki oyuncu → USB Gamepad projesi → XInput (doğrudan) → USB + Xbox. Mevcut Xbox koluna ikinci bir profil gerekmez. CLI ile hızlı başlatma örneği: BlueGamepad.exe --mixed "Rampage". Yalnız tek eşleşen USB cihazı ve tek mevcut XInput yuvası varsa başlatılır. SDL XInput# yolları yeniden sanallaştırılmaz. Başka bir yazılımdan gelen XInput yuvası da doğrudan kabul edilir. Kullanılmayan sanal çıkışları önce kapat.
 

@@ -21,7 +21,20 @@ partial class Studio{
  Verify("reject active profile",!SafeTrash(restored));Deleted();Verify("trash size displayed",Controls.OfType<System.Windows.Forms.ListBox>().Single().Items[0].ToString().Contains(SizeOfFile(len)));
  File.AppendAllText(item.FullName,"x");bool stale=false;try{Purge(item);}catch(IOException){stale=true;}Verify("changed file protected",stale&&File.Exists(item.FullName));
  item.Refresh();Verify("purge bytes",Purge(item)==len+1);Verify("purge isolation",!HasDeleted()&&File.Exists(restored));Library();
- Home();Verify("home actions",Controls.OfType<System.Windows.Forms.Button>().Count()==5);
+ Home();Verify("home actions",Controls.OfType<System.Windows.Forms.Button>().Count()==6);
+ var rc=new RouteCheck();rc.Start();rc.Feed(true,true,true,12);Verify("wait for rest",rc.phase==1);
+ rc.Feed(false,false,true,15);rc.Feed(true,false,true,45);rc.Feed(false,false,true,70);rc.Feed(false,true,true,110);Verify("wait for Xbox release",rc.phase==5);rc.Feed(false,false,true,160);rc.Feed(false,false,true,400);Verify("settle window",rc.phase==6);rc.Feed(false,false,true,420);Verify("trace changes",rc.events.Count==6);Verify("serial route proof",!rc.Running&&rc.result.Contains("XInput"));
+ rc.Start();rc.Feed(false,false,true,0);rc.Feed(true,true,true,15);Verify("both active",!rc.Running&&!rc.result.Contains("XInput"));
+ rc.Start();rc.Feed(false,false,true,25001);Verify("timeout",!rc.Running);
+ rc.Start();rc.Feed(false,false,false,20);Verify("lost slot",!rc.Running);
+ rc.Start();rc.Feed(false,false,true,0);rc.Feed(false,true,true,10);Verify("wrong order",!rc.Running);
+ rc.Start();rc.Feed(false,false,true,0);rc.Feed(true,false,true,30);rc.Feed(false,false,true,40);rc.Feed(false,true,true,100);rc.Feed(false,false,true,120);rc.Feed(true,false,true,130);Verify("late cross",!rc.Running&&!rc.result.Contains("XInput"));
+ Verify("invalid length",Quality(new string[12])<0);
+ var profile=new[]{"Example","id"}.Concat(Enumerable.Range(0,20).Select(i=>(i<16?"b":"a")+i+";0;1")).ToArray();
+ Verify("complete profile",Quality(profile)==20);
+ profile[6]="a16;0;1";Verify("shared axis muted",Quality(profile)==19);
+ profile[6]="b0;0;1";Verify("duplicate",Quality(profile)<0);
+ profile[6]="b9;0;3";Verify("invalid direction",Quality(profile)<0);
  }
   void ProfileChecks(){
  Home();folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");Directory.CreateDirectory(folder);
