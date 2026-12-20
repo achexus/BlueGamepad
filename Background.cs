@@ -20,7 +20,7 @@ partial class Studio {
         outputLock.ReleaseMutex();outputLock.Dispose();outputLock=null;
     }
     string Snapshot(){
-        var bindings=(Binding[])map.Clone();
+        var bindings=Exclusive();
         for(int i=0;i<4;i++)if(adjusted[i]!=null)bindings[16+i]=adjusted[i];
         return new Model{title="Blue Gamepad",device=guid,shape=Shape(),binds=bindings}.Pack();
     }

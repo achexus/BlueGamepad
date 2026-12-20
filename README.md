@@ -1,7 +1,7 @@
-﻿# Blue Gamepad 0.6.0 · Windows x64
+# Blue Gamepad 0.7.0 · Windows x64
 Yerel C++ çekirdek sürümü. BlueGamepad.exe, GamepadTester.exe, BlueGamepadCore.dll, SDL3.dll ve Nefarius.ViGEm.Client.dll aynı klasörde kalmalıdır. Çalışan önceki sürüm [v0.5.0](https://github.com/achexus/BlueGamepad/tree/v0.5.0) etiketinde.
 ## Arka plan
-Kol testi → Diğer işlemler → Arka planda çalıştır. Önce açık Xbox çıkışını durdur. Bildirim alanındaki Blue Gamepad simgesinden çıkışı durdurabilirsin. Başarı mesajından sonra ana pencere kapanabilir. Profilin ve kalibrasyonun başlangıçtaki kopyası kullanılır. Düzenledikten sonra arka planı durdurup yeniden başlat.
+Sonuç → Diğer işlemler → Arka planda çalıştır. Önce açık Xbox çıkışını durdur. Bildirim alanındaki Blue Gamepad simgesinden çıkışı durdurabilirsin. Başarı mesajından sonra ana pencere kapanabilir. Profilin ve kalibrasyonun başlangıçtaki kopyası kullanılır. Düzenledikten sonra arka planı durdurup yeniden başlat.
 ## Derleme ve test
 CMake 3.20+, Ninja, MinGW-w64 g++, .NET Framework x64 gerekir. PowerShell ile depo kökünde build.ps1 ve test.ps1 çalıştır. CLion araçları PATH üzerinde yoksa betik standart kurulum klasörüne bakar. Oyunlar kapalıyken isteğe bağlı gerçek sürücü testleri: BlueGamepad.exe --test --verify-bus ve python tests/background.py. Testler geçici sanal Xbox düğme komutları gönderir.
 
@@ -17,3 +17,14 @@ Sürüm 0.5.0 — DRIVER.md dosyalarına bakın.
 
 
 
+
+## 0.7.0 kullanım ve doğrulama
+Yeni proje → Eşleme → Giriş testi → Çubuk sapması → Merkez ayarı → Sonuç. Kayıtlı tamamlanmış projeler doğrudan sonuçtan açılır. Giriş testi ve Sapma ve ayar ile adımları tekrarlayabilirsin. Çıkış açıksa bu adımlara dönünce durur.
+
+Yön adımında eksen gelirse çubuk için ayırmak istediğinde atla. Eski ortak eksenlerde yön komutu sessize alınır. Yeniden öğretirken aynı ekseni diğer gruba taşırsan çakışan atama kaldırılır. Donanım iki hareketi birebir aynı bildiriyorsa ikisini bağımsız kullanamazsın.
+
+Merkez ayarı için iki ölçüm arasında çubukları oynatıp bırak. Ölçümler tutarlıysa oturumluk düzeltmeyi aç. Ham fiziksel giriş değişmez.
+
+İki kol denemesi için önce seçilmeyen kolu hareket ettir. Giriş testinde tepki olmamalı. Seçilen kolda yön tuşlarını ve çubuğu ayrı ayrı dene. Sonuçtan sanal Xbox çıkışını aç. Oyun hem fiziksel hem sanal aygıtı dinliyorsa yalnızca sanal kolu seç. Blue Gamepad fiziksel aygıtı Windows'tan gizlemez.
+
+Yerel doğrulama: 545 yönetilen test, CoreParity ve SDL entegrasyonu geçti. İki SDL sanal kaynakla ikinci kaynak etkin durumdayken ayrı süreçten XInput nötr okundu. Seçili kaynakta yalnız X hareketi yön biti üretmedi. Arka planda ikinci çıkış reddedildi. İki gerçek kol ve gerçek oyunla doğrulama bekliyor.
