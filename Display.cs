@@ -107,7 +107,7 @@ partial class Studio {
         Btn(T("‹   Geri","‹   Back"),38,31,146,Home);
         L(T("Hatalar ve tanılama","Issues and diagnostics"),100,96,710,48,28,ink,true);
         L(T("Bu oturum","This session"),101,163,770,32,17,blue,true);
-        var box=new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,BackColor=Color.White,BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",11),Bounds=new Rectangle(103,206,770,132),AccessibleName=T("Hata kayıtları","Issue log")};
+        var box=new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,BackColor=Theme.SurfaceCard,ForeColor=Theme.TextPrimary,BorderStyle=BorderStyle.None,Font=Theme.CreateMonoFont(10.5f),Bounds=new Rectangle(103,206,770,132),AccessibleName=T("Hata kayıtları","Issue log")};
         box.Text=issues.Count==0?T("Bu oturumda kaydedilen hata yok.","No issues recorded in this session."):string.Join("\r\n",issues);
         Controls.Add(box);
         L(T("Sık karşılaşılan sorunlar","Troubleshooting"),101,358,770,32,17,blue,true);

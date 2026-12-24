@@ -6,7 +6,7 @@ $ref=(Get-ChildItem C:\Windows\Microsoft.NET\Framework64\v4.0.30319 -Recurse -Fi
 $csc='C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $opts=@()
 if(Test-Path DriftTests.cs){$opts=@('/define:DRIFT','DriftTests.cs')}
-& $csc /nologo /resource:Controller.png,Controller.png /platform:x64 /target:winexe "/r:$ref" /r:Nefarius.ViGEm.Client.dll /out:Suite.exe SuiteMain.tmp.cs RegressionTests.cs CoreBridge.cs Background.cs Multiplayer.cs Lobby.cs Routes.cs Display.cs @opts
+& $csc /nologo /resource:Controller.png,Controller.png /platform:x64 /target:winexe "/r:$ref" /r:Nefarius.ViGEm.Client.dll /out:Suite.exe SuiteMain.tmp.cs RegressionTests.cs Theme.cs CoreBridge.cs Background.cs Multiplayer.cs Lobby.cs Routes.cs Display.cs @opts
 if($LASTEXITCODE){throw 'Compile error'}
 $p=Start-Process .\Suite.exe -ArgumentList '--suite' -WindowStyle Hidden -PassThru -Wait
 if($p.ExitCode){throw 'Suite failure'}

@@ -32,8 +32,10 @@ partial class Studio {
         L("USB + Xbox",105,99,770,54,30,ink,true);
         L(T("Sanal Xbox kaynağı","Virtual Xbox source"),106,177,365,32,16,blue,true);
         L(T("Doğrudan kullanılacak kol","Direct controller"),504,177,368,32,16,blue,true);
+        var deviceTip=new ToolTip{AutoPopDelay=8000,InitialDelay=300};
         Func<int,string,ComboBox> box=(x,titleText)=>{
-            var c=new ComboBox{Bounds=new Rectangle(x,218,366,40),DropDownStyle=ComboBoxStyle.DropDownList,Font=new Font("Segoe UI",11),AccessibleName=titleText,DropDownWidth=490};
+            var c=new ComboBox{Bounds=new Rectangle(x,218,366,40),DropDownStyle=ComboBoxStyle.DropDownList,Font=new Font("Segoe UI",11),AccessibleName=titleText,DropDownWidth=560};
+            c.SelectedIndexChanged+=(o,e)=>deviceTip.SetToolTip(c,c.SelectedItem==null?"":c.SelectedItem.ToString());
             Controls.Add(c);return c;
         };
         var source=box(106,"USB");var native=box(504,"XInput");
