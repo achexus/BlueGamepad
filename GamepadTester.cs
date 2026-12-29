@@ -2,6 +2,9 @@
 using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Windows.Forms;
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0.0")]
 class Reader {
  class Trial:Form{
  readonly uint slot;readonly bool en,auto;
@@ -43,4 +46,3 @@ class Reader {
  if(i==59)Console.Error.WriteLine(value+" != "+a[1]);System.Threading.Thread.Sleep(20);}
  return 1;}
 }
-

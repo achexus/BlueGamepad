@@ -76,7 +76,7 @@ partial class Studio {
         using(var dialog=new SaveFileDialog{FileName="BlueGamepad-routes.txt",Filter="TXT|*.txt"}){
             if(dialog.ShowDialog(this)!=DialogResult.OK||direct<0)return;
             try{
-                var lines=new List<string>{"Blue Gamepad 0.11.0  ·  "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                var lines=new List<string>{"Blue Gamepad 1.0.0  ·  "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                     T("Proje  ·  ","Project  ·  ")+project,
                     T("USB → Sanal Xbox  ","USB → Virtual Xbox  ")+(virtualOK?(echo.slot+1).ToString():"—"),
                     T("Doğrudan Xbox  ","Direct Xbox  ")+(directOK?(direct+1).ToString():"—"),
@@ -179,8 +179,14 @@ partial class Studio {
         using(var f=new Font("Segoe UI",29,FontStyle.Bold,GraphicsUnit.Pixel))
         using(var small=new Font("Segoe UI",14,FontStyle.Regular,GraphicsUnit.Pixel)){
             g.DrawString("Blue Gamepad",f,Brushes.White,64,69);
-            g.DrawString("WINDOWS    /    0.11.0",small,Brushes.LightBlue,67,503);
+            g.DrawString("WINDOWS    /    1.0.0",small,Brushes.LightBlue,67,503);
         }
+    }
+    void TwoPads(){
+        pairRequested=false;
+        Page(14,T("İki kol kullan","Use two controllers"),Home);
+        Btn("USB + Xbox",241,232,494,MixedPicker);
+        Btn(T("İki USB kolu","Two USB pads"),241,298,494,()=>{pairRequested=true;Library();});
     }
     void MainMenu(){
         pairRequested=false;Btn(T("Hatalar","Issues"),530,42,153,Problems);
@@ -188,13 +194,13 @@ partial class Studio {
         L(T("Oyun kolları","Controllers"),538,100,385,56,32,ink,true);
         var add=Btn(T("Yeni proje","New project"),537,178,384,()=>Devices(null),true);add.Height=58;
         var open=Btn(T("Proje aç","Open project"),537,247,384,Library);open.Height=58;
-        Btn("USB + Xbox",537,316,384,MixedPicker).Height=58;
-        var pair=Btn(T("İki USB kolu","Two USB pads"),537,385,384,()=>{pairRequested=true;Library();});pair.Height=58;
+        Btn(T("Fare modu","Mouse mode"),537,316,384,()=>MousePicker()).Height=58;
+        var pair=Btn(T("İki kol kullan","Use two controllers"),537,385,384,TwoPads);pair.Height=58;
         Btn(T("Hazır modeller","Saved models"),537,454,384,Catalog).Height=58;
         AcceptButton=add;ActiveControl=add;Invalidate();
     }
     void SessionScreen(){
-        if(direct>=0)Text="Blue Gamepad  ·  0.11.0   /   USB + Xbox   /   "+project;session=true;firstGone=false;finding="";Clear();generation++;
+        if(direct>=0)Text="Blue Gamepad  ·  1.0.0   /   USB + Xbox   /   "+project;session=true;firstGone=false;finding="";Clear();generation++;
         L(direct>=0?T("USB + Xbox","USB + Xbox"):T("İki oyuncu","Two players"),44,31,296,55,28,ink,true);
         if(direct>=0){
             checkRoutes.events.Clear();checkRoutes.Finish("");testButton=Btn(T("Girişleri sına","Test inputs"),349,39,168,RunCheck,true);

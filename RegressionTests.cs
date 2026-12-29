@@ -90,7 +90,7 @@ partial class Studio{
  LoadFile(path);using(EditLock(path)){map[0]=new Binding{k="b3"};Save();Verify("lock blocks parallel save",warning!=""&&File.ReadAllLines(path)[2]=="b6;0;1");}Save();Verify("lock released",warning==""&&!File.Exists(path+".editing")&&File.ReadAllLines(path)[2]=="b3;0;1");LoadFile(path);File.WriteAllText(path,"truncated");Save();Verify("preserve unreadable content",File.ReadAllText(path)=="truncated");
  Verify("no staging files",Directory.GetFiles(folder,"*.tmp").Length==0);
  }
- void Suite(){
+ void Suite(){MouseChecks();
  testing=true;tick.Stop();en=false;folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"),"Projects");
  try{
  foreach(int center in new[]{-32768,-3400,0,360,32767})
@@ -175,3 +175,123 @@ for(int q=16;q<20;q++){frame["a"+q]=-32768;Verify("negative visual "+q,visuals.A
 
 
 
+partial class Studio {
+    static void MouseChecks(){
+        Check(SecondPointer.InputSize==(IntPtr.Size==8?40:28),"native mouse input size");
+        var m=new PadMouse();
+        string events="";
+        m.Mouse=(f,x,y,d)=>events+=f+"/"+x+"/"+y+"/"+d+" ";
+        m.Key=(k,down)=>events+=k+(down?"+":"-");
+        var r=new XState{bits=16};
+        m.Feed(r,.02);m.Feed(r,.02);Check(m.active,"start edge");
+        r.bits=0;r.lx=3000;m.Feed(r,.02);Check(events=="","dead zone");
+        r.lx=32767;m.Feed(r,.02);Check(events=="1/18/0/0 ","motion");
+        events="";r.lx=0;r.lt=255;m.Feed(r,.02);m.Feed(r,.02);
+        Check(events=="17+67+67-17-","copy once");
+        events="";r.bits=64|4096|2;m.Feed(r,.02);r.bits=16;m.Feed(r,.02);
+        Check(!m.active&&events=="17+40+2/0/0/0 17-40-4/0/0/0 ","release on stop");
+        events="";m.Toggle();r.bits=0;r.ry=32767;r.rx=-32767;
+        for(int i=0;i<5;i++)m.Feed(r,.05);
+        Check(events.Contains("2048/0/0/120 ")&&events.Contains("2049/0/0/-120 "),"scroll and zoom");
+        events="";r=new XState{bits=32};m.Feed(r,.02);m.Feed(r,.02);
+        r.bits=128;m.Feed(r,.02);r.bits=0;r.ry=-25000;m.Feed(r,.02);
+        r.bits=8192;m.Feed(r,.02);
+        Check(events=="8/0/0/0 16/0/0/0 40+40-27+27-","keyboard and menu");
+        events="";r=new XState{bits=128};m.Feed(r,.02);r.bits=0;m.Feed(r,.02);r.bits=128;m.Feed(r,.02);
+        Check(events.EndsWith("27+27-"),"R3 dismiss");
+        events="";r=new XState{lx=32767};m.Feed(r,.05);
+        Check(events=="1/45/0/0 ","linear motion");
+        events="";r=new XState{bits=32};m.Feed(r,.02);r.bits=0;m.Feed(r,.02);r.bits=32;m.Feed(r,.02);
+        Check(events=="","no system keyboard shortcut");
+        events="";r=new XState{bits=15};m.Feed(r,.02);m.Feed(r,.02);r.bits=0;m.Feed(r,.02);
+        Check(events=="38+40+37+39+38-40-37-39-","four held arrows");
+        events="";r=new XState{bits=128};m.Feed(r,.02);events="";
+        r=new XState{lx=32767};m.Feed(r,.02);
+        Check(events.StartsWith("1/"),"left stick recovers menu");
+        using(var keys=new PadKeys(System.Windows.Forms.Screen.PrimaryScreen.WorkingArea)){
+            m.Keyboard=()=>{if(m.panel==null)m.panel=keys;else m.LeaveKeys();};
+            events="";m.Feed(new XState{bits=65},.02);m.Feed(new XState{bits=97},.02);
+            Check(events=="17+38+17-38-"&&m.panel==keys,"release modifiers on keyboard entry");
+            events="";r=new XState{lx=32000,ry=32000,rt=255};m.Feed(r,.02);
+            Check(keys.Selected.Text=="j","keyboard right");
+            m.Feed(r,.05);Check(keys.Selected.Text=="j","no early repeat");
+            for(int i=0;i<6;i++)m.Feed(r,.05);
+            Check(keys.Selected.Text=="k","held repeat");
+            r.lx=0;r.ly=-30000;m.Feed(r,.02);r.ly=0;m.Feed(r,.02);
+            r.ly=-30000;m.Feed(r,.02);Check(keys.Selected.Text=="Space","wide key");
+            r.ly=0;r.lx=32000;m.Feed(r,.02);Check(keys.Selected.Text=="⌫","skip wide key");
+            Check(events=="","keyboard consumes pointer, wheel and shortcuts");
+            r.bits=8192;m.Feed(r,.02);r.bits=0;m.Feed(r,.05);
+            Check(m.panel==null&&events=="","no movement on exit");
+            m.Feed(new XState(),.02);m.Feed(r,.02);
+            Check(events.StartsWith("1/"),"pointer resumes after centering");
+        }
+        using(var host=new System.Windows.Forms.Form{TopMost=true})
+        using(var pointer=new SecondPointer()){
+            string log="";
+            host.MouseDown+=(s,e)=>log+="down";
+            host.MouseUp+=(s,e)=>log+="up";
+            host.Show();host.Hide();host.Show();host.BringToFront();pointer.Location=host.PointToScreen(new System.Drawing.Point(45,45));
+            pointer.Show();System.Windows.Forms.Application.DoEvents();
+            pointer.Dispatch(1,15,10,0);
+            Check(pointer.IsOver(host.Handle),"pointer passes through");
+            pointer.Dispatch(2,0,0,0);pointer.Dispatch(4,0,0,0);
+            System.Windows.Forms.Application.DoEvents();
+            Check(log=="downup","second pointer delivery");
+            bool twice=false;host.MouseDoubleClick+=(s,e)=>twice=true;
+            pointer.Dispatch(2,0,0,0);pointer.Dispatch(4,0,0,0);
+            System.Windows.Forms.Application.DoEvents();Check(twice,"double click");
+            var screen=System.Windows.Forms.Screen.FromControl(host).Bounds;
+            pointer.Location=new System.Drawing.Point(screen.Left+50,screen.Bottom-65);
+            pointer.Dispatch(1,0,64,0);
+            Check(pointer.Top==screen.Bottom-1,"bottom pixel");
+            foreach(var other in System.Windows.Forms.Screen.AllScreens){
+                var b=other.Bounds;
+                if(b.Right!=screen.Left||b.Top>screen.Top+50||b.Bottom<=screen.Top+50)continue;
+                pointer.Location=new System.Drawing.Point(screen.Left+2,screen.Top+50);
+                pointer.Dispatch(1,-5,0,0);
+                Check(pointer.Left==screen.Left-3,"cross left monitor seam");
+                pointer.Dispatch(1,5,0,0);
+                Check(pointer.Left==screen.Left+2,"cross right monitor seam");
+            }
+            pointer.Location=new System.Drawing.Point(host.Right-115,host.Top+16);
+            pointer.Dispatch(2,0,0,0);pointer.Dispatch(4,0,0,0);
+            System.Windows.Forms.Application.DoEvents();
+            Check(host.WindowState==System.Windows.Forms.FormWindowState.Minimized,"caption minimize");
+            foreach(bool caption in new[]{true,false}){
+                using(var app=new Studio{TopMost=true}){
+                    app.tick.Stop();en=false;app.MousePicker();app.Show();app.BringToFront();
+                    System.Windows.Forms.Application.DoEvents();
+                    if(caption){
+                        app.RunMouse(IntPtr.Zero);
+                        var input=app.mouse;
+                        input.Feed(new XState{bits=32},.02);
+                        Check(!app.pointer.Visible&&app.keyboard.Visible,"keyboard owns pointer");
+                        input.Feed(new XState{bits=256},.02);
+                        Check(app.keyboard.Selected.Text=="H","keyboard shift");
+                        for(int n=0;n<6;n++){
+                            input.Feed(new XState(),.02);
+                            input.Feed(new XState{lx=32000},.02);
+                        }
+                        Check(app.keyboard.Selected.Text=="×","reachable close key");
+                        input.Feed(new XState{bits=4096},.02);
+                        Check(app.keyboard==null&&app.pointer.Visible,"A activates selected key");
+                        input.Feed(new XState(),.02);
+                        input.Feed(new XState{bits=32},.02);
+                        input.Feed(new XState{bits=8192},.02);
+                        Check(app.keyboard==null&&app.pointer.Visible,"B restores pointer");
+                        app.EndMouse();
+                    }
+                    var exit=app.Controls.OfType<System.Windows.Forms.Button>().Single(x=>x.Text=="Uygulamayı kapat");
+                    pointer.Location=caption?new System.Drawing.Point(app.Right-24,app.Top+16):exit.PointToScreen(new System.Drawing.Point(30,18));
+                    System.Windows.Forms.Application.DoEvents();
+                    Check(pointer.IsOver(caption?app.Handle:exit.Handle),"close target");
+                    pointer.Dispatch(2,0,0,0);pointer.CancelClick();pointer.Dispatch(4,0,0,0);
+                    System.Windows.Forms.Application.DoEvents();Check(!app.IsDisposed,"cancel pending exit");
+                    pointer.Dispatch(2,0,0,0);pointer.Dispatch(4,0,0,0);
+                    System.Windows.Forms.Application.DoEvents();Check(app.IsDisposed,"close Studio "+caption);
+                }
+            }
+        }
+    }
+}

@@ -26,8 +26,8 @@ partial class Studio {
     void MixedPicker(){
         pairRequested=false;Devices(null);
         var devices=list.Items.Cast<Device>().ToArray();
-        Clear();page=12;back=Home;
-        Btn(T("‹   Geri","‹   Back"),36,31,138,Home);
+        Clear();page=12;back=TwoPads;
+        Btn(T("‹   Geri","‹   Back"),36,31,138,TwoPads);
         Btn(T("Yenile","Refresh"),784,31,153,MixedPicker);
         L("USB + Xbox",105,99,770,54,30,ink,true);
         L(T("Sanal Xbox kaynağı","Virtual Xbox source"),106,177,365,32,16,blue,true);
